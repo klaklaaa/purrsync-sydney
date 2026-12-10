@@ -1,26 +1,118 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Cat as CatIcon, RotateCcw, Sparkles } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CatCard } from "@/components/CatCard";
 import { CatDetailDrawer } from "@/components/CatDetailDrawer";
-import { FilterBar } from "@/components/FilterBar";
+import { JitAvailabilityModal } from "@/components/JitAvailabilityModal";
 import { MatchmakerQuizModal } from "@/components/MatchmakerQuizModal";
-import { SEED_CATS } from "@/data/seedCats";
-import {
-  DEFAULT_FILTERS,
-  filterCats,
-  scoreCatsForQuiz,
-} from "@/lib/matchmaker";
-import type { Cat, CatStatus, FilterState, QuizAnswers } from "@/types/cat";
+import { ShortlistDrawer } from "@/components/ShortlistDrawer";
+import { PROTOTYPE_CATS } from "@/data/seedCats";
+import { computeMatch, createBlankQuizAnswers } from "@/lib/matchmaker";
+import type {
+  LifeStage,
+  PrototypeQuizAnswers,
+  UiCareCategory,
+  UiCat,
+  UiCoatLabel,
+  UiEnergy,
+  UiFeeCategory,
+  UiHouseholdValue,
+  UiLivingValue,
+  UiRegionFilter,
+  UiVibe,
+} from "@/types/cat";
+
+const REGION_NAMES: Record<string, string> = {
+  radius15: "Within 15 km",
+  radius30: "Within 30 km",
+  "inner-west": "Inner West",
+  "south-west": "South-West Sydney",
+  "north-shore": "North Shore & Beaches",
+  western: "Western Sydney",
+};
+
+const FEE_NAMES: Record<UiFeeCategory, string> = {
+  waived: "Waived / Reduced Fee",
+  under150: "Under $150",
+  "150to250": "$150–$250",
+  "250plus": "$250+",
+};
+
+const CARE_NAMES: Record<UiCareCategory, string> = {
+  none: "No Special Needs",
+  fiv: "FIV+ Friendly",
+  bonded: "Bonded Pair",
+};
+
+const ENERGY_NAMES: Record<UiEnergy, string> = {
+  velcro: "Velcro Shadow",
+  balanced: "Balanced Buddy",
+  chill: "Chill Roommate",
+};
+
+const VIBE_NAMES: Record<UiVibe, string> = {
+  quiet: "Quiet Sanctuary",
+  lively: "Lively Household",
+  busy: "Busy Worker Bee",
+};
+
+const HOUSEHOLD_NAMES: Record<UiHouseholdValue, string> = {
+  adults_only: "Adults / teens only",
+  kids: "Kids under 10",
+  cat: "Cat(s)",
+  dog: "Dog(s)",
+};
+
+const LIVING_NAMES: Record<UiLivingValue, string> = {
+  indoor: "Strictly indoors",
+  catio: "Secure catio",
+};
 
 export default function HomePage() {
-  const [cats, setCats] = useState<Cat[]>(SEED_CATS);
-  const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
-  const [quizOpen, setQuizOpen] = useState(false);
-  const [quizAnswers, setQuizAnswers] = useState<QuizAnswers | null>(null);
-  const [selectedCat, setSelectedCat] = useState<Cat | null>(null);
+  const [cats, setCats] = useState<UiCat[]>(PROTOTYPE_CATS);
 
+  // Discrete filter state
+  const [region, setRegion] = useState<UiRegionFilter>("all");
+  const [lifeStage, setLifeStage] = useState<LifeStage | "all">("all");
+  const [coat, setCoat] = useState<UiCoatLabel | "all">("all");
+  const [fee, setFee] = useState<UiFeeCategory | "all">("all");
+  const [care, setCare] = useState<UiCareCategory | "all">("all");
+  const [includeGumtree, setIncludeGumtree] = useState<boolean>(true);
+
+  // Shortlist state (matches prototype initial savedIds: { miso: true })
+  const [savedIds, setSavedIds] = useState<Record<string, boolean>>({
+    miso: true,
+  });
+  const [shortlistOpen, setShortlistOpen] = useState(false);
+
+  // Detail drawer & JIT modal state
+  const [activeDrawerCatId, setActiveDrawerCatId] = useState<string | null>(
+    null
+  );
+  const [jitCatId, setJitCatId] = useState<string | null>(null);
+
+  // Matchmaker Quiz & banner state
+  const [bannerDismissed, setBannerDismissed] = useState(false);
+  const [quizOpen, setQuizOpen] = useState(false);
+  const [quizInitialStep, setQuizInitialStep] = useState(0);
+  const [quizCompleted, setQuizCompleted] = useState(false);
+  const [quizAnswers, setQuizAnswers] = useState<PrototypeQuizAnswers>(
+    createBlankQuizAnswers
+  );
+
+  // Toast state
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showToast = useCallback((msg: string) => {
+    setToastMsg(msg);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => {
+      setToastMsg(null);
+    }, 2800);
+  }, []);
+
+  // Load from Supabase via /api/cats (falls back cleanly to exact 11 prototype cats)
   useEffect(() => {
     fetch("/api/cats")
       .then((res) => res.json())
@@ -30,142 +122,742 @@ export default function HomePage() {
         }
       })
       .catch(() => {
-        // Keep seedCats fallback
+        // Keep PROTOTYPE_CATS fallback
       });
   }, []);
 
-  const handleStatusChange = (catId: string, newStatus: CatStatus) => {
-    setCats((prev) =>
-      prev.map((c) => (c.id === catId ? { ...c, status: newStatus } : c))
-    );
-  };
+  // Escape key closes modals & drawers
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setJitCatId(null);
+        setQuizOpen(false);
+        setActiveDrawerCatId(null);
+        setShortlistOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
-  const filteredCats = useMemo(
-    () => filterCats(cats, filters),
-    [cats, filters]
+  const totalGumtreeCount = useMemo(
+    () => cats.filter((c) => c.sourceType === "gumtree").length,
+    [cats]
   );
 
-  const scoredCats = useMemo(() => {
-    if (!quizAnswers) return null;
-    return scoreCatsForQuiz(filteredCats, quizAnswers);
-  }, [filteredCats, quizAnswers]);
+  const toggleSaveCat = useCallback(
+    (catId: string) => {
+      const cat = cats.find((c) => c.id === catId);
+      if (!cat) return;
+      setSavedIds((prev) => {
+        const next = { ...prev };
+        if (next[catId]) {
+          delete next[catId];
+          showToast(`Removed ${cat.name} from shortlist`);
+        } else {
+          next[catId] = true;
+          showToast(`Saved ${cat.name} to your shortlist`);
+        }
+        return next;
+      });
+    },
+    [cats, showToast]
+  );
+
+  const resetAllFilters = useCallback(() => {
+    setRegion("all");
+    setLifeStage("all");
+    setCoat("all");
+    setFee("all");
+    setCare("all");
+    setIncludeGumtree(true);
+  }, []);
+
+  const filteredCats = useMemo(() => {
+    const list = cats.filter((cat) => {
+      if (!includeGumtree && cat.sourceType === "gumtree") return false;
+
+      if (region !== "all") {
+        if (region === "radius15") {
+          if (cat.distanceKm > 15) return false;
+        } else if (region === "radius30") {
+          if (cat.distanceKm > 30) return false;
+        } else if (cat.region !== region) {
+          return false;
+        }
+      }
+
+      if (lifeStage !== "all" && cat.lifeStage !== lifeStage) return false;
+      if (coat !== "all" && cat.coat !== coat) return false;
+      if (fee !== "all" && cat.feeCategory !== fee) return false;
+      if (care !== "all" && cat.careCategory !== care) return false;
+      return true;
+    });
+
+    if (quizCompleted) {
+      return [...list].sort(
+        (a, b) =>
+          computeMatch(b, quizAnswers).score -
+          computeMatch(a, quizAnswers).score
+      );
+    }
+
+    return [...list].sort((a, b) => a.verifiedMinsAgo - b.verifiedMinsAgo);
+  }, [
+    cats,
+    includeGumtree,
+    region,
+    lifeStage,
+    coat,
+    fee,
+    care,
+    quizCompleted,
+    quizAnswers,
+  ]);
+
+  const activeFilterChips = useMemo(() => {
+    const chips: Array<{ key: string; label: string }> = [];
+    if (region !== "all")
+      chips.push({ key: "region", label: REGION_NAMES[region] || region });
+    if (lifeStage !== "all")
+      chips.push({ key: "lifeStage", label: lifeStage });
+    if (coat !== "all") chips.push({ key: "coat", label: coat });
+    if (fee !== "all")
+      chips.push({ key: "fee", label: FEE_NAMES[fee] || fee });
+    if (care !== "all")
+      chips.push({ key: "care", label: CARE_NAMES[care] || care });
+    if (!includeGumtree)
+      chips.push({ key: "includeGumtree", label: "Accredited Shelters Only" });
+    return chips;
+  }, [region, lifeStage, coat, fee, care, includeGumtree]);
+
+  const removeFilterChip = (key: string) => {
+    if (key === "region") setRegion("all");
+    if (key === "lifeStage") setLifeStage("all");
+    if (key === "coat") setCoat("all");
+    if (key === "fee") setFee("all");
+    if (key === "care") setCare("all");
+    if (key === "includeGumtree") setIncludeGumtree(true);
+  };
+
+  const activeQuizSummaryChips = useMemo(() => {
+    if (!quizCompleted) return [];
+    const chips: Array<{ step: number; text: string }> = [];
+    if (quizAnswers.energy)
+      chips.push({ step: 0, text: ENERGY_NAMES[quizAnswers.energy] });
+    if (quizAnswers.vibe)
+      chips.push({ step: 1, text: VIBE_NAMES[quizAnswers.vibe] });
+    if (quizAnswers.household && quizAnswers.household.length > 0) {
+      const hhText = quizAnswers.household
+        .map((h) => HOUSEHOLD_NAMES[h] || h)
+        .join(" + ");
+      chips.push({ step: 2, text: hhText });
+    }
+    if (quizAnswers.living)
+      chips.push({ step: 3, text: LIVING_NAMES[quizAnswers.living] });
+    return chips;
+  }, [quizCompleted, quizAnswers]);
+
+  const shelterCount = filteredCats.filter(
+    (c) => c.sourceType === "shelter"
+  ).length;
+  const gumtreeCount = filteredCats.filter(
+    (c) => c.sourceType === "gumtree"
+  ).length;
+
+  const savedCount = Object.keys(savedIds).length;
+  const savedCatsList = useMemo(
+    () => cats.filter((c) => Boolean(savedIds[c.id])),
+    [cats, savedIds]
+  );
+
+  const activeDrawerCat = useMemo(
+    () => cats.find((c) => c.id === activeDrawerCatId) || null,
+    [cats, activeDrawerCatId]
+  );
+
+  const jitCat = useMemo(
+    () => cats.find((c) => c.id === jitCatId) || null,
+    [cats, jitCatId]
+  );
+
+  const openQuizAtStep = (stepIndex: number) => {
+    setQuizInitialStep(stepIndex);
+    setQuizOpen(true);
+  };
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5]">
-      {/* Editorial Masthead */}
-      <header className="border-b border-[#EAE4DC] bg-white/80 backdrop-blur-xs">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#C86D51] text-white">
-              <CatIcon className="h-5 w-5" />
+    <>
+      {/* ==================== TOP BAR ==================== */}
+      <header className="sticky top-0 z-30 h-16 bg-cream/95 backdrop-blur-md border-b border-almond">
+        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+          {/* Wordmark */}
+          <button
+            type="button"
+            onClick={resetAllFilters}
+            className="flex items-center gap-2.5 group focus:outline-none cursor-pointer text-left"
+          >
+            <div className="w-9 h-9 rounded-xl bg-surface border border-almond flex items-center justify-center text-espresso group-hover:border-terracotta transition-colors">
+              <svg
+                className="w-5 h-5"
+                viewBox="0 0 28 28"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.65"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M6 12.5L7.2 5.5L11.8 9.2C13.2 8.9 14.8 8.9 16.2 9.2L20.8 5.5L22 12.5C22.6 14.2 22.8 16.2 22.2 18C21.1 21.1 17.8 22.5 14 22.5C10.2 22.5 6.9 21.1 5.8 18C5.2 16.2 5.4 14.2 6 12.5Z" />
+                <path d="M12.8 16.3L14 17.3L15.2 16.3" />
+                <path d="M3.5 15.5H7.2M3.8 18.2H7.5M24.5 15.5H20.8M24.2 18.2H20.5" />
+              </svg>
             </div>
-            <div>
-              <h1 className="font-editorial text-2xl font-semibold tracking-tight text-[#231F20]">
-                PurrSync Sydney
-              </h1>
-              <p className="text-xs text-[#6E655F]">
-                Greater Sydney Cat Adoption Aggregator · Verified Live
-              </p>
+            <div className="flex items-baseline gap-2">
+              <span className="font-serif text-xl sm:text-2xl font-medium tracking-tight text-espresso">
+                PurrSync
+              </span>
+              <span className="hidden sm:inline-block text-[11px] font-medium uppercase tracking-widest text-slatewarm bg-sand px-2 py-0.5 rounded-full">
+                Sydney
+              </span>
+            </div>
+          </button>
+
+          {/* Location / Radius Selector */}
+          <div className="flex-1 max-w-xs sm:max-w-sm flex justify-center">
+            <div className="relative w-full">
+              <label htmlFor="regionSelect" className="sr-only">
+                Greater Sydney Location &amp; Radius
+              </label>
+              <div className="flex items-center bg-surface border border-almond hover:border-slatewarm/50 rounded-full px-3.5 py-1.5 transition-colors">
+                <svg
+                  className="w-3.5 h-3.5 text-terracotta shrink-0 mr-2"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+                <select
+                  id="regionSelect"
+                  value={region}
+                  onChange={(e) =>
+                    setRegion(e.target.value as UiRegionFilter)
+                  }
+                  className="w-full bg-transparent text-xs sm:text-sm font-medium text-espresso focus:outline-none cursor-pointer truncate pr-2"
+                >
+                  <option value="all">Greater Sydney · All</option>
+                  <option value="radius15">Within 15 km of CBD</option>
+                  <option value="radius30">Within 30 km of CBD</option>
+                  <option value="inner-west">Inner West</option>
+                  <option value="south-west">South-West Sydney</option>
+                  <option value="north-shore">North Shore &amp; Beaches</option>
+                  <option value="western">Western Sydney</option>
+                </select>
+              </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            {quizAnswers && (
-              <button
-                type="button"
-                onClick={() => setQuizAnswers(null)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#EAE4DC] bg-white px-3.5 py-2 text-xs font-medium text-[#6E655F] hover:text-[#231F20]"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Clear Quiz Ranking
-              </button>
-            )}
+          {/* Right Actions */}
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setQuizOpen(true)}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#3D6B58] px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-95"
+              onClick={() => openQuizAtStep(0)}
+              className="inline-flex items-center gap-1.5 bg-terracotta hover:bg-terracotta-dark text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-full transition-colors cursor-pointer"
             >
-              <Sparkles className="h-4 w-4" />
-              Find Your Feline Roommate
+              <svg
+                className="w-3.5 h-3.5"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"
+                />
+              </svg>
+              <span className="hidden md:inline">Matchmaker Quiz</span>
+              <span className="md:hidden">Quiz</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShortlistOpen(true)}
+              className="inline-flex items-center gap-1.5 bg-surface hover:bg-sand border border-almond text-espresso text-xs sm:text-sm font-medium px-3.5 py-2 rounded-full transition-colors cursor-pointer tabular-nums"
+            >
+              <svg
+                className={`w-3.5 h-3.5 ${
+                  savedCount > 0 ? "text-terracotta fill-terracotta" : ""
+                }`}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"
+                />
+              </svg>
+              <span>Saved ({savedCount})</span>
             </button>
           </div>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mb-6 max-w-2xl">
-          <h2 className="font-editorial text-3xl font-semibold tracking-tight text-[#231F20] sm:text-4xl">
-            A calm, honest way to adopt in Sydney.
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-[#6E655F]">
-            Every listing is aggregated from PetRescue, Cat Protection Society
-            NSW, RSPCA NSW, and vetted community rehomes—then checked live
-            before you apply.
-          </p>
+      {/* ==================== MAIN CONTENT ==================== */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-16">
+        {/* Editorial Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+          <div>
+            <h1 className="font-serif text-2xl sm:text-3xl font-medium tracking-tight text-espresso">
+              Adoptable cats across Greater Sydney
+            </h1>
+            <p className="text-sm text-slatewarm mt-1">
+              Unified from RSPCA NSW, Cat Protection Society, AWL NSW, local
+              council pounds, PetRescue &amp; screened community rehomes.
+            </p>
+          </div>
+          <div className="inline-flex items-center gap-2 text-xs text-sage bg-sage-light/70 border border-sage-border px-3 py-1.5 rounded-full self-start md:self-auto tabular-nums">
+            <span className="w-2 h-2 rounded-full bg-sage live-dot" />
+            <span>All Sydney feeds synced · 14m ago</span>
+          </div>
         </div>
 
-        <FilterBar
-          filters={filters}
-          onChange={setFilters}
-          onReset={() => setFilters(DEFAULT_FILTERS)}
-          totalCount={filteredCats.length}
-        />
-
-        {/* Results Grid */}
-        {filteredCats.length === 0 ? (
-          <div className="mt-10 rounded-2xl border border-[#EAE4DC] bg-white p-12 text-center">
-            <p className="font-editorial text-xl font-medium text-[#231F20]">
-              No cats match those exact filters right now.
-            </p>
-            <p className="mt-1 text-sm text-[#6E655F]">
-              Try broadening your Sydney region or life stage.
-            </p>
-            <button
-              type="button"
-              onClick={() => setFilters(DEFAULT_FILTERS)}
-              className="mt-4 rounded-xl bg-[#C86D51] px-4 py-2 text-xs font-semibold text-white hover:bg-[#B55D42]"
-            >
-              Reset All Filters
-            </button>
-          </div>
-        ) : (
-          <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {scoredCats
-              ? scoredCats.map(({ cat, matchScore, matchChips }) => (
-                  <CatCard
-                    key={cat.id}
-                    cat={cat}
-                    matchScore={matchScore}
-                    matchChips={matchChips}
-                    onSelect={setSelectedCat}
-                    onStatusChange={handleStatusChange}
+        {/* Optional Matchmaker Invitation Banner */}
+        {!quizCompleted && !bannerDismissed && (
+          <div className="mb-6 bg-surface border border-almond rounded-2xl p-4 sm:px-5 sm:py-3.5 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-9 h-9 rounded-full bg-terracotta-light text-terracotta flex items-center justify-center shrink-0">
+                <svg
+                  className="w-4 h-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"
                   />
-                ))
-              : filteredCats.map((cat) => (
-                  <CatCard
-                    key={cat.id}
-                    cat={cat}
-                    onSelect={setSelectedCat}
-                    onStatusChange={handleStatusChange}
+                </svg>
+              </div>
+              <p className="text-sm text-espresso">
+                <span className="font-medium">
+                  Not sure who suits your home?
+                </span>
+                <span className="text-slatewarm">
+                  {" "}
+                  Answer 5 quick lifestyle questions to rank your best feline
+                  roommates.
+                </span>
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => openQuizAtStep(0)}
+                className="text-xs sm:text-sm font-medium text-terracotta hover:text-terracotta-dark px-3 py-1.5 rounded-full hover:bg-terracotta-light/60 transition-colors cursor-pointer"
+              >
+                Take 45s quiz &rarr;
+              </button>
+              <button
+                type="button"
+                onClick={() => setBannerDismissed(true)}
+                aria-label="Dismiss quiz banner"
+                className="p-1.5 text-slatewarm hover:text-espresso rounded-full hover:bg-sand transition-colors cursor-pointer"
+              >
+                <svg
+                  className="w-4 h-4"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                    clipRule="evenodd"
                   />
-                ))}
+                </svg>
+              </button>
+            </div>
           </div>
         )}
+
+        {/* Active Quiz Match Summary Bar */}
+        {quizCompleted && (
+          <div className="mb-6 bg-sage-light/65 border border-sage-border rounded-2xl p-4 sm:px-5 sm:py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-sage mr-1">
+                <svg
+                  className="w-3.5 h-3.5"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+                Ranked for your home:
+              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {activeQuizSummaryChips.map((chip) => (
+                  <button
+                    key={`${chip.step}-${chip.text}`}
+                    type="button"
+                    onClick={() => openQuizAtStep(chip.step)}
+                    className="text-xs font-medium bg-surface hover:bg-cream text-espresso border border-sage-border px-2.5 py-1 rounded-full transition-colors cursor-pointer"
+                  >
+                    {chip.text}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex items-center gap-3 shrink-0 self-end sm:self-auto">
+              <button
+                type="button"
+                onClick={() => openQuizAtStep(0)}
+                className="text-xs font-medium text-espresso underline underline-offset-4 hover:text-terracotta cursor-pointer"
+              >
+                Edit preferences
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuizCompleted(false);
+                  setQuizAnswers(createBlankQuizAnswers());
+                  setBannerDismissed(false);
+                }}
+                className="text-xs font-medium text-slatewarm hover:text-espresso cursor-pointer"
+              >
+                Clear quiz
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Discrete Filter Bar (Zero Sliders + Community Rehomes Toggle) */}
+        <section aria-label="Filter cats" className="mb-6 space-y-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Life Stage */}
+            <div className="inline-flex items-center bg-surface border border-almond rounded-full px-3 py-1.5">
+              <label
+                htmlFor="lifeStageSelect"
+                className="text-[11px] font-medium uppercase tracking-wider text-slatewarm mr-2"
+              >
+                Life Stage
+              </label>
+              <select
+                id="lifeStageSelect"
+                value={lifeStage}
+                onChange={(e) =>
+                  setLifeStage(e.target.value as LifeStage | "all")
+                }
+                className="bg-transparent text-xs font-medium text-espresso focus:outline-none cursor-pointer"
+              >
+                <option value="all">All Ages</option>
+                <option value="Kitten">Kitten (&lt;1 yr)</option>
+                <option value="Juvenile">Juvenile (1–2 yrs)</option>
+                <option value="Adult">Adult (2–7 yrs)</option>
+                <option value="Senior">Senior (8+ yrs)</option>
+              </select>
+            </div>
+
+            {/* Coat Length */}
+            <div className="inline-flex items-center bg-surface border border-almond rounded-full px-3 py-1.5">
+              <label
+                htmlFor="coatSelect"
+                className="text-[11px] font-medium uppercase tracking-wider text-slatewarm mr-2"
+              >
+                Coat
+              </label>
+              <select
+                id="coatSelect"
+                value={coat}
+                onChange={(e) =>
+                  setCoat(e.target.value as UiCoatLabel | "all")
+                }
+                className="bg-transparent text-xs font-medium text-espresso focus:outline-none cursor-pointer"
+              >
+                <option value="all">All Coats</option>
+                <option value="Short Hair">Short Hair</option>
+                <option value="Medium Hair">Medium Hair</option>
+                <option value="Long Hair">Long Hair</option>
+              </select>
+            </div>
+
+            {/* Adoption Fee */}
+            <div className="inline-flex items-center bg-surface border border-almond rounded-full px-3 py-1.5 tabular-nums">
+              <label
+                htmlFor="feeSelect"
+                className="text-[11px] font-medium uppercase tracking-wider text-slatewarm mr-2"
+              >
+                Fee
+              </label>
+              <select
+                id="feeSelect"
+                value={fee}
+                onChange={(e) =>
+                  setFee(e.target.value as UiFeeCategory | "all")
+                }
+                className="bg-transparent text-xs font-medium text-espresso focus:outline-none cursor-pointer"
+              >
+                <option value="all">Any Fee</option>
+                <option value="waived">Waived / Reduced</option>
+                <option value="under150">Under $150</option>
+                <option value="150to250">$150–$250</option>
+                <option value="250plus">$250+</option>
+              </select>
+            </div>
+
+            {/* Care Needs */}
+            <div className="inline-flex items-center bg-surface border border-almond rounded-full px-3 py-1.5">
+              <label
+                htmlFor="careSelect"
+                className="text-[11px] font-medium uppercase tracking-wider text-slatewarm mr-2"
+              >
+                Care
+              </label>
+              <select
+                id="careSelect"
+                value={care}
+                onChange={(e) =>
+                  setCare(e.target.value as UiCareCategory | "all")
+                }
+                className="bg-transparent text-xs font-medium text-espresso focus:outline-none cursor-pointer"
+              >
+                <option value="all">All Care Needs</option>
+                <option value="none">No Special Needs</option>
+                <option value="fiv">FIV+ Friendly</option>
+                <option value="bonded">Bonded Pair</option>
+              </select>
+            </div>
+
+            {/* Community Rehomes (via Gumtree, <=$400) Toggle Pill */}
+            <button
+              type="button"
+              aria-pressed={includeGumtree}
+              onClick={() => {
+                const next = !includeGumtree;
+                setIncludeGumtree(next);
+                showToast(
+                  next
+                    ? "Showing Community Rehomes (via Gumtree, ≤$400)"
+                    : "Showing Accredited Shelters & Rescues only"
+                );
+              }}
+              className={`inline-flex items-center gap-2 border text-xs font-medium px-3.5 py-1.5 rounded-full transition-colors cursor-pointer tabular-nums ${
+                includeGumtree
+                  ? "bg-amberwarm-light border-amberwarm-border text-espresso"
+                  : "bg-surface border-almond text-slatewarm"
+              }`}
+            >
+              <span
+                className={`w-7 h-4 rounded-full relative inline-flex items-center transition-colors shrink-0 ${
+                  includeGumtree ? "bg-amberwarm" : "bg-almond"
+                }`}
+              >
+                <span
+                  className={`w-3 h-3 rounded-full bg-white transform transition-transform ${
+                    includeGumtree ? "translate-x-3.5" : "translate-x-0.5"
+                  }`}
+                />
+              </span>
+              <span>Community Rehomes (via Gumtree, &le;$400)</span>
+              <span className="text-[11px] font-semibold bg-surface/90 text-amberwarm px-1.5 py-0.2 rounded-full border border-amberwarm-border">
+                {totalGumtreeCount}
+              </span>
+            </button>
+
+            {/* Reset Button */}
+            {activeFilterChips.length > 0 && (
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="text-xs font-medium text-terracotta hover:text-terracotta-dark px-3 py-1.5 rounded-full hover:bg-terracotta-light/60 transition-colors cursor-pointer"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+
+          {/* Active Filter Chips Strip */}
+          {activeFilterChips.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+              {activeFilterChips.map((c) => (
+                <button
+                  key={c.key}
+                  type="button"
+                  onClick={() => removeFilterChip(c.key)}
+                  className="inline-flex items-center gap-1.5 bg-sand hover:bg-almond text-espresso text-xs font-medium px-3 py-1 rounded-full transition-colors cursor-pointer"
+                >
+                  <span>{c.label}</span>
+                  <span className="text-slatewarm" aria-hidden="true">
+                    &times;
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Result Count & Sort Status */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs text-slatewarm pt-1">
+            <p className="tabular-nums">
+              {includeGumtree && gumtreeCount > 0
+                ? `Showing ${filteredCats.length} adoptable cat${
+                    filteredCats.length === 1 ? "" : "s"
+                  } (${shelterCount} shelter/rescue · ${gumtreeCount} community rehome${
+                    gumtreeCount === 1 ? "" : "s"
+                  })`
+                : `Showing ${filteredCats.length} adoptable cat${
+                    filteredCats.length === 1 ? "" : "s"
+                  } across Greater Sydney`}
+            </p>
+            <p>
+              Sorted by:{" "}
+              {quizCompleted ? (
+                <span className="font-medium text-sage">
+                  Best Matchmaker compatibility
+                </span>
+              ) : (
+                <span className="font-medium text-espresso">
+                  Recently verified
+                </span>
+              )}
+            </p>
+          </div>
+        </section>
+
+        {/* 3-Column Cat Grid */}
+        <section aria-label="Adoptable cats directory">
+          {filteredCats.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredCats.map((cat) => (
+                <CatCard
+                  key={cat.id}
+                  cat={cat}
+                  isSaved={Boolean(savedIds[cat.id])}
+                  match={
+                    quizCompleted ? computeMatch(cat, quizAnswers) : null
+                  }
+                  onOpen={setActiveDrawerCatId}
+                  onToggleSave={toggleSaveCat}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="bg-surface border border-almond rounded-3xl p-12 text-center max-w-lg mx-auto my-8">
+              <h2 className="font-serif text-xl font-medium text-espresso mb-2">
+                No kitties match those exact filters
+              </h2>
+              <p className="text-sm text-slatewarm mb-5">
+                Try broadening your Greater Sydney location, enabling Community
+                Rehomes, or resetting a filter to see all available cats.
+              </p>
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="bg-terracotta hover:bg-terracotta-dark text-white text-sm font-medium px-5 py-2.5 rounded-full transition-colors cursor-pointer"
+              >
+                Show all Sydney cats
+              </button>
+            </div>
+          )}
+        </section>
       </main>
 
-      <MatchmakerQuizModal
-        isOpen={quizOpen}
-        onClose={() => setQuizOpen(false)}
-        onComplete={(answers) => setQuizAnswers(answers)}
-        onResetRanking={() => setQuizAnswers(null)}
+      {/* ==================== FOOTER ==================== */}
+      <footer className="border-t border-almond bg-surface/60 py-8 px-4 sm:px-6 lg:px-8 text-xs text-slatewarm">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div>
+            <span className="font-serif text-sm font-medium text-espresso">
+              PurrSync Sydney
+            </span>{" "}
+            · Unified cat adoption discovery for Greater Sydney.
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
+            <span>Direct shelter attribution</span>
+            <span>·</span>
+            <span>Community rehomes capped at &le;$400 AUD</span>
+            <span>·</span>
+            <span>Just-in-time availability checks</span>
+          </div>
+        </div>
+      </footer>
+
+      {/* ==================== SLIDE-OVER CAT DETAIL DRAWER ==================== */}
+      <CatDetailDrawer
+        cat={activeDrawerCat}
+        isSaved={
+          activeDrawerCat ? Boolean(savedIds[activeDrawerCat.id]) : false
+        }
+        match={
+          activeDrawerCat && quizCompleted
+            ? computeMatch(activeDrawerCat, quizAnswers)
+            : null
+        }
+        onClose={() => setActiveDrawerCatId(null)}
+        onToggleSave={toggleSaveCat}
+        onApply={(catId) => setJitCatId(catId)}
+        onFlagAdopted={() =>
+          showToast("Flagged for immediate re-verification — thank you!")
+        }
       />
 
-      <CatDetailDrawer
-        cat={selectedCat}
-        onClose={() => setSelectedCat(null)}
-        onStatusChange={handleStatusChange}
+      {/* ==================== SLIDE-OVER SAVED SHORTLIST DRAWER ==================== */}
+      <ShortlistDrawer
+        isOpen={shortlistOpen}
+        savedCats={savedCatsList}
+        onClose={() => setShortlistOpen(false)}
+        onSelectCat={setActiveDrawerCatId}
+        onRemoveCat={toggleSaveCat}
       />
-    </div>
+
+      {/* ==================== 5-QUESTION CAT MATCHMAKER MODAL ==================== */}
+      <MatchmakerQuizModal
+        isOpen={quizOpen}
+        initialStep={quizInitialStep}
+        quizCompleted={quizCompleted}
+        savedAnswers={quizAnswers}
+        onClose={() => setQuizOpen(false)}
+        onComplete={(answers) => {
+          setQuizAnswers(answers);
+          setQuizCompleted(true);
+          setQuizOpen(false);
+          showToast("Ranked all Greater Sydney cats for your home");
+        }}
+        onToast={showToast}
+      />
+
+      {/* ==================== JUST-IN-TIME (JIT) AVAILABILITY MODAL ==================== */}
+      <JitAvailabilityModal
+        cat={jitCat}
+        allCats={cats}
+        onClose={() => setJitCatId(null)}
+        onSelectAlternative={(altId) => {
+          setJitCatId(null);
+          setActiveDrawerCatId(altId);
+        }}
+      />
+
+      {/* ==================== TOAST NOTIFICATION ==================== */}
+      {toastMsg && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-espresso text-cream text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 pointer-events-none">
+          <span className="w-2 h-2 rounded-full bg-terracotta" />
+          <span>{toastMsg}</span>
+        </div>
+      )}
+    </>
   );
 }

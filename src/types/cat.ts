@@ -30,6 +30,22 @@ export interface CatTraits {
   tlc_level: TlcLevel;
   bonded_pair?: boolean;
   fiv_positive?: boolean;
+  // Optional rich prototype metadata stored in traits_json
+  shelter_display?: string;
+  rehome_context?: string | null;
+  distance_km?: number;
+  ui_region?: UiRegionSlug;
+  fee_display?: string;
+  fee_category?: UiFeeCategory;
+  care_category?: UiCareCategory;
+  special_needs_label?: string | null;
+  ui_energy?: UiEnergy;
+  ui_vibe?: UiVibe[];
+  ui_tlc?: UiTlc;
+  good_to_know?: string[];
+  vet_checklist?: Array<{ label: string; done: boolean }>;
+  vet_card_summary?: string;
+  jit_status?: "available" | "just_adopted";
 }
 
 export interface Cat {
@@ -59,50 +75,72 @@ export interface Cat {
   created_at: string;
 }
 
-export type FeeBracket = "all" | "under_100" | "100_200" | "200_350" | "350_plus";
-export type SpecialCareFilter =
-  | "all"
-  | "special_needs"
-  | "bonded_pair"
-  | "indoor_only";
+// 1:1 Prototype UI types (from purrsync_sydney.html)
+export type UiRegionSlug =
+  | "inner-west"
+  | "south-west"
+  | "north-shore"
+  | "western";
+export type UiRegionFilter = "all" | "radius15" | "radius30" | UiRegionSlug;
+export type UiCoatLabel = "Short Hair" | "Medium Hair" | "Long Hair";
+export type UiFeeCategory = "waived" | "under150" | "150to250" | "250plus";
+export type UiCareCategory = "none" | "fiv" | "bonded";
+export type UiEnergy = "velcro" | "balanced" | "chill";
+export type UiVibe = "quiet" | "lively" | "busy";
+export type UiHouseholdValue = "adults_only" | "kids" | "cat" | "dog";
+export type UiLivingValue = "indoor" | "catio";
+export type UiTlc = "confident" | "shy" | "medical";
 
-export interface FilterState {
-  region: SydneyRegion | "all";
-  lifeStage: LifeStage | "all";
-  coat: CoatLength | "all";
-  feeBracket: FeeBracket;
-  specialCare: SpecialCareFilter;
-  includeGumtree: boolean;
-  searchQuery: string;
+export interface UiCat {
+  id: string;
+  dbId?: string;
+  name: string;
+  ageText: string;
+  lifeStage: LifeStage;
+  breed: string;
+  coat: UiCoatLabel;
+  suburb: string;
+  region: UiRegionSlug;
+  distanceKm: number;
+  sourceType: "shelter" | "gumtree";
+  shelter: string;
+  rehomeContext: string | null;
+  verifiedMinsAgo: number;
+  feeCategory: UiFeeCategory;
+  feeDisplay: string;
+  careCategory: UiCareCategory;
+  specialNeedsLabel: string | null;
+  archetype: string;
+  energy: UiEnergy;
+  vibe: UiVibe[];
+  indoorOnly: boolean;
+  kidFriendly: boolean;
+  catFriendly: boolean;
+  dogFriendly: boolean;
+  tlcType: UiTlc;
+  quirk: string;
+  bio: string;
+  goodToKnow: string[];
+  vetChecklist: Array<{ label: string; done: boolean }>;
+  microchipId: string;
+  vetCardSummary: string;
+  imageUrl: string;
+  jitStatus: "available" | "just_adopted";
+  applyUrl: string;
 }
 
-export type HouseholdMember =
-  | "Just humans (adults / teens)"
-  | "Kids under 10"
-  | "Cat(s)"
-  | "Dog(s)";
-
-export type DailyEnergy = "low_chill" | "moderate_play" | "high_spirited";
-export type AffectionStyle =
-  | "velcro_lap"
-  | "gentle_companion"
-  | "playful_entertainer"
-  | "independent_roommate";
-export type HomeSetting = "apartment" | "house_enclosed" | "quiet_retreat";
-export type CareReadiness = "standard" | "patient_shy" | "special_care_ready";
-
-export interface QuizAnswers {
-  dailyEnergy: DailyEnergy | null;
-  affectionStyle: AffectionStyle | null;
-  household: HouseholdMember[];
-  homeSetting: HomeSetting | null;
-  careReadiness: CareReadiness | null;
+export interface PrototypeQuizAnswers {
+  energy: UiEnergy | null;
+  vibe: UiVibe | null;
+  household: UiHouseholdValue[];
+  living: UiLivingValue | null;
+  tlc: UiTlc | null;
 }
 
-export interface ScoredCat {
-  cat: Cat;
-  matchScore: number; // 0 - 100
-  matchChips: string[];
+export interface MatchResult {
+  score: number;
+  reasons: string[];
+  warnings: string[];
 }
 
 export interface VerifyListingResponse {

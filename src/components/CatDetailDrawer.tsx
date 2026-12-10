@@ -1,246 +1,323 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  AlertCircle,
-  CheckCircle2,
-  ExternalLink,
-  Info,
-  Loader2,
-  MapPin,
-  ShieldCheck,
-  X,
-} from "lucide-react";
-import { resolveCatImageSrc } from "@/lib/image";
-import type { Cat, CatStatus, VerifyListingResponse } from "@/types/cat";
-
-const PLATFORM_LABELS: Record<Cat["source_platform"], string> = {
-  petrescue: "PetRescue Accredited Rescue",
-  cpsnsw: "Cat Protection Society of NSW",
-  rspcansw: "RSPCA NSW Shelter",
-  gumtree: "Community Rehome (via Gumtree ≤ $400)",
-};
+import { CatImage } from "@/components/CatImage";
+import type { MatchResult, UiCat } from "@/types/cat";
 
 interface CatDetailDrawerProps {
-  cat: Cat | null;
+  cat: UiCat | null;
+  isSaved: boolean;
+  match: MatchResult | null;
   onClose: () => void;
-  onStatusChange?: (catId: string, newStatus: CatStatus) => void;
+  onToggleSave: (catId: string) => void;
+  onApply: (catId: string) => void;
+  onFlagAdopted: () => void;
 }
 
 export function CatDetailDrawer({
   cat,
+  isSaved,
+  match,
   onClose,
-  onStatusChange,
+  onToggleSave,
+  onApply,
+  onFlagAdopted,
 }: CatDetailDrawerProps) {
-  const [imgSrc, setImgSrc] = useState("/cat-fallback.svg");
-  const [verifying, setVerifying] = useState(false);
-  const [tombstone, setTombstone] = useState<string | null>(null);
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     if (cat) {
-      setImgSrc(resolveCatImageSrc(cat.image_url));
-      setTombstone(null);
+      const id = requestAnimationFrame(() => setVisible(true));
+      return () => cancelAnimationFrame(id);
+    } else {
+      setVisible(false);
     }
   }, [cat]);
 
   if (!cat) return null;
 
-  const isGumtree = cat.source_platform === "gumtree";
+  const isGumtree = cat.sourceType === "gumtree";
 
-  const handleApply = async () => {
-    setVerifying(true);
-    setTombstone(null);
-
-    try {
-      const res = await fetch("/api/verify-listing", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          catId: cat.id,
-          canonicalUrl: cat.canonical_url,
-        }),
-      });
-      const data = (await res.json()) as VerifyListingResponse;
-      if (!data.live) {
-        setTombstone(data.reason || "This listing is no longer available.");
-        onStatusChange?.(cat.id, data.status);
-        return;
-      }
-      window.open(cat.canonical_url, "_blank", "noopener,noreferrer");
-    } catch {
-      window.open(cat.canonical_url, "_blank", "noopener,noreferrer");
-    } finally {
-      setVerifying(false);
-    }
+  const handleClose = () => {
+    setVisible(false);
+    setTimeout(onClose, 260);
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#231F20]/40 backdrop-blur-xs"
+      className="fixed inset-0 z-40"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="drawer-cat-name"
-      onClick={onClose}
+      aria-labelledby="drawerCatName"
     >
       <div
-        className="flex h-full w-full max-w-lg flex-col overflow-y-auto border-l border-[#EAE4DC] bg-[#FAF8F5] shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
+        onClick={handleClose}
+        className={`drawer-backdrop fixed inset-0 bg-espresso/35 backdrop-blur-[2px] ${
+          visible ? "opacity-100" : "opacity-0"
+        }`}
+      />
+
+      <div
+        className={`drawer-panel fixed inset-y-0 right-0 w-full max-w-xl bg-cream border-l border-almond shadow-2xl transform flex flex-col ${
+          visible ? "translate-x-0" : "translate-x-full"
+        }`}
       >
-        <div className="relative aspect-[4/3] w-full bg-white">
-          <img
-            src={imgSrc}
-            alt={`${cat.name} — ${cat.breed} in ${cat.suburb}`}
-            className="h-full w-full object-cover"
-            onError={() => setImgSrc("/cat-fallback.svg")}
-          />
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close details"
-            className="absolute right-4 top-4 rounded-full bg-white/95 p-2 text-[#231F20] shadow-sm hover:bg-white"
-          >
-            <X className="h-5 w-5" />
-          </button>
-          <div className="absolute bottom-3 left-4 flex flex-wrap gap-2">
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold shadow-xs ${
-                isGumtree
-                  ? "border border-[#F3D19C] bg-[#FEF6E7] text-[#9A5B13]"
-                  : "bg-[#3D6B58] text-white"
-              }`}
+        {/* Drawer Top Bar */}
+        <div className="h-16 px-6 bg-cream/95 backdrop-blur-md border-b border-almond flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2 text-xs text-sage font-medium tabular-nums">
+            <span className="w-2 h-2 rounded-full bg-sage live-dot" />
+            <span>Verified available · {cat.verifiedMinsAgo} mins ago</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onToggleSave(cat.id)}
+              className="inline-flex items-center gap-1.5 bg-surface hover:bg-sand border border-almond text-espresso text-xs font-medium px-3 py-1.5 rounded-full transition-colors cursor-pointer"
             >
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              {PLATFORM_LABELS[cat.source_platform]}
-            </span>
+              <svg
+                className={`w-3.5 h-3.5 ${
+                  isSaved ? "text-terracotta fill-terracotta" : ""
+                }`}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"
+                />
+              </svg>
+              <span>{isSaved ? "Saved" : "Save"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleClose}
+              aria-label="Close details"
+              className="p-2 rounded-full bg-surface border border-almond text-slatewarm hover:text-espresso transition-colors cursor-pointer"
+            >
+              <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+                <path
+                  fillRule="evenodd"
+                  d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                  clipRule="evenodd"
+                />
+              </svg>
+            </button>
           </div>
         </div>
 
-        <div className="flex flex-1 flex-col p-6">
-          <div className="flex items-start justify-between gap-4">
-            <div>
+        {/* Drawer Body */}
+        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+          <div className="rounded-3xl overflow-hidden border border-almond aspect-[4/3] bg-sand">
+            <CatImage
+              src={cat.imageUrl}
+              alt={cat.name}
+              className="w-full h-full object-cover object-center"
+            />
+          </div>
+
+          <div>
+            <div className="flex flex-wrap items-center gap-2 mb-2">
+              {isGumtree ? (
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amberwarm bg-amberwarm-light border border-amberwarm-border px-2.5 py-0.5 rounded-full">
+                  Community Rehome · via Gumtree
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sage bg-sage-light border border-sage-border px-2.5 py-0.5 rounded-full">
+                  Accredited Shelter · {cat.shelter}
+                </span>
+              )}
+              <span className="text-xs text-slatewarm bg-sand px-2.5 py-0.5 rounded-full">
+                {cat.archetype}
+              </span>
+            </div>
+
+            <div className="flex items-baseline justify-between gap-4">
               <h2
-                id="drawer-cat-name"
-                className="font-editorial text-3xl font-semibold text-[#231F20]"
+                id="drawerCatName"
+                className="font-serif text-3xl font-medium text-espresso"
               >
                 {cat.name}
               </h2>
-              <p className="mt-0.5 text-sm font-medium text-[#C86D51]">
-                {cat.archetype} · {cat.breed}
-              </p>
+              <span className="text-lg font-semibold text-espresso tabular-nums">
+                {cat.feeDisplay}
+              </span>
             </div>
-            <div className="tabular-nums rounded-xl border border-[#EAE4DC] bg-white px-3.5 py-2 text-right">
-              <div className="text-lg font-bold text-[#231F20]">
-                ${cat.fee_aud}
-              </div>
-              <div className="text-[10px] uppercase tracking-wider text-[#6E655F]">
-                AUD Fee
-              </div>
-            </div>
-          </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-[#6E655F]">
-            <span className="inline-flex items-center gap-1 rounded-lg border border-[#EAE4DC] bg-white px-2.5 py-1">
-              <MapPin className="h-3.5 w-3.5 text-[#C86D51]" />
-              {cat.suburb}, {cat.region}
-            </span>
-            <span className="rounded-lg border border-[#EAE4DC] bg-white px-2.5 py-1">
-              {cat.life_stage} · {cat.age_label}
-            </span>
-            <span className="rounded-lg border border-[#EAE4DC] bg-white px-2.5 py-1">
-              {cat.coat} Coat
-            </span>
-          </div>
-
-          {/* Vet-work Tags */}
-          <div className="mt-5 rounded-xl border border-[#EAE4DC] bg-white p-4">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#6E655F]">
-              Veterinary & NSW Registry Status
-            </h3>
-            <div className="mt-2.5 flex flex-wrap gap-2">
-              {cat.desexed && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF4F1] px-2.5 py-1 text-xs font-medium text-[#3D6B58]">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  Desexed
-                </span>
-              )}
-              {cat.microchipped && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF4F1] px-2.5 py-1 text-xs font-medium text-[#3D6B58]">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  Microchipped
-                </span>
-              )}
-              {cat.vaccinated && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF4F1] px-2.5 py-1 text-xs font-medium text-[#3D6B58]">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  Vaccinated
-                </span>
-              )}
-            </div>
-            {cat.microchip_number && (
-              <p className="tabular-nums mt-2.5 text-xs text-[#6E655F]">
-                NSW Microchip: <span className="font-medium text-[#231F20]">{cat.microchip_number}</span>
-              </p>
-            )}
-          </div>
-
-          {/* Editorial Quirk & Bio */}
-          <div className="mt-5">
-            <blockquote className="rounded-xl border-l-2 border-[#C86D51] bg-white px-4 py-3 text-sm italic text-[#231F20]">
-              “{cat.quirk}”
-            </blockquote>
-            <p className="mt-4 text-sm leading-relaxed text-[#231F20]/90">
-              {cat.bio_raw}
+            <p className="text-sm text-slatewarm mt-1 tabular-nums">
+              {cat.breed} · {cat.ageText} ({cat.lifeStage}) · {cat.suburb} (
+              {cat.distanceKm} km away)
             </p>
           </div>
 
-          {/* NSW Private Rehome Guidance for Gumtree listings */}
-          {isGumtree && (
-            <div className="mt-5 rounded-xl border border-[#C86D51]/30 bg-white p-4">
-              <div className="flex items-start gap-2.5">
-                <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#C86D51]" />
-                <div className="text-xs leading-relaxed text-[#6E655F]">
-                  <p className="font-semibold text-[#231F20]">
-                    NSW Private Rehome Guidance
-                  </p>
-                  <p className="mt-1">
-                    This is a community rehome (capped at ≤ $400 AUD with a
-                    verified 15-digit microchip). Always meet the cat in person,
-                    sight vaccination certificates, complete a{" "}
-                    <strong>NSW Pet Registry</strong> change-of-owner transfer,
-                    and never send deposits sight-unseen.
-                  </p>
-                </div>
+          {match && (
+            <div className="bg-sage-light/75 border border-sage-border rounded-2xl p-4">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-sage">
+                  Matchmaker Compatibility
+                </span>
+                <span className="text-sm font-bold text-sage tabular-nums">
+                  {match.score}% Match
+                </span>
               </div>
+              <div className="flex flex-wrap gap-1.5">
+                {match.reasons.map((r) => (
+                  <span
+                    key={r}
+                    className="text-xs bg-surface text-espresso border border-sage-border px-2.5 py-1 rounded-full"
+                  >
+                    &#10003; {r}
+                  </span>
+                ))}
+              </div>
+              {match.warnings.length > 0 && (
+                <div className="mt-3 pt-3 border-t border-almond space-y-1.5">
+                  {match.warnings.map((w) => (
+                    <p
+                      key={w}
+                      className="text-xs text-terracotta-dark flex items-start gap-1.5"
+                    >
+                      <span className="font-bold">!</span>
+                      <span>{w}</span>
+                    </p>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
-          {tombstone && (
-            <div className="mt-4 flex items-start gap-2 rounded-xl border border-[#C86D51]/30 bg-white p-3 text-xs text-[#231F20]">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#C86D51]" />
-              <span>{tombstone}</span>
+          {isGumtree && (
+            <div className="bg-amberwarm-light/85 border border-amberwarm-border rounded-2xl p-4 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-amberwarm">
+                  Safe Private-Rehome Guidance (NSW)
+                </span>
+                <span className="text-[11px] font-semibold text-amberwarm bg-surface px-2 py-0.5 rounded-full border border-amberwarm-border tabular-nums">
+                  NSW Microchip: {cat.microchipId}
+                </span>
+              </div>
+              <ul className="space-y-1.5 text-xs text-espresso leading-relaxed">
+                <li>
+                  • <strong>Meet in person first:</strong> Never pay a deposit
+                  or rehoming fee before meeting {cat.name} in person.
+                </li>
+                <li>
+                  • <strong>NSW Pet Registry Transfer:</strong> Ask the owner to
+                  complete the <em>Change of Owner (C3B)</em> form or online NSW
+                  Pet Registry transfer at handover.
+                </li>
+                <li>
+                  • <strong>PurrSync Guardrail:</strong> Community rehomes are
+                  capped at &le;$400 AUD cost-recovery to exclude commercial
+                  breeders.
+                </li>
+              </ul>
             </div>
           )}
 
-          <div className="mt-auto pt-6">
+          <div className="bg-surface border border-almond rounded-2xl p-4">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-terracotta block mb-1">
+              Standout Quirk
+            </span>
+            <p className="text-sm text-espresso font-medium">“{cat.quirk}”</p>
+          </div>
+
+          <div>
+            <h3 className="font-serif text-base font-medium text-espresso mb-2">
+              About {cat.name}
+            </h3>
+            <p className="text-sm text-slatewarm leading-relaxed">{cat.bio}</p>
+          </div>
+
+          <div>
+            <h3 className="font-serif text-base font-medium text-espresso mb-2.5">
+              Vet Work &amp; Identification
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              {cat.vetChecklist.map((v) =>
+                v.done ? (
+                  <span
+                    key={v.label}
+                    className="inline-flex items-center gap-1 text-xs font-medium bg-sage-light text-sage border border-sage-border px-3 py-1 rounded-full"
+                  >
+                    &#10003; {v.label}
+                  </span>
+                ) : (
+                  <span
+                    key={v.label}
+                    className="inline-flex items-center gap-1 text-xs font-medium bg-amberwarm-light text-amberwarm border border-amberwarm-border px-3 py-1 rounded-full"
+                  >
+                    ! {v.label}
+                  </span>
+                )
+              )}
+            </div>
+            <p className="text-[11px] text-slatewarm mt-2 tabular-nums">
+              NSW Microchip ID: {cat.microchipId}
+            </p>
+          </div>
+
+          <div>
+            <h3 className="font-serif text-base font-medium text-espresso mb-2.5">
+              AI-Extracted Home Checklist
+            </h3>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {cat.goodToKnow.map((item) => (
+                <li
+                  key={item}
+                  className="bg-surface border border-almond rounded-xl px-3.5 py-2.5 text-xs text-espresso flex items-center gap-2"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-sage shrink-0" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        {/* Drawer Bottom CTA */}
+        <div className="p-5 bg-surface border-t border-almond shrink-0 space-y-2.5">
+          <button
+            type="button"
+            onClick={() => onApply(cat.id)}
+            className="w-full bg-terracotta hover:bg-terracotta-dark text-white font-medium text-sm py-3.5 px-5 rounded-full transition-colors flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span>
+              {isGumtree
+                ? "View Gumtree Listing & Message Owner"
+                : `Apply at ${cat.shelter}`}
+            </span>
+            <svg
+              className="w-4 h-4"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M4.5 15.5l11-11m0 0H7.5m8 0v8"
+              />
+            </svg>
+          </button>
+          <div className="flex items-center justify-between text-[11px] text-slatewarm px-1">
+            <span>
+              {isGumtree
+                ? "External Gumtree rehome listing (capped ≤$400 AUD)"
+                : "Direct link to shelter's official application"}
+            </span>
             <button
               type="button"
-              onClick={handleApply}
-              disabled={verifying || Boolean(tombstone)}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#C86D51] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#B55D42] disabled:opacity-50"
+              onClick={() => {
+                handleClose();
+                onFlagAdopted();
+              }}
+              className="underline hover:text-espresso cursor-pointer"
             >
-              {verifying ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Verifying Live Listing...
-                </>
-              ) : tombstone ? (
-                "Listing No Longer Available"
-              ) : (
-                <>
-                  Continue to {isGumtree ? "Gumtree Listing" : "Adoption Application"}
-                  <ExternalLink className="h-4 w-4" />
-                </>
-              )}
+              Report already adopted
             </button>
           </div>
         </div>

@@ -1,240 +1,281 @@
 import type {
-  Cat,
-  FilterState,
-  QuizAnswers,
-  ScoredCat,
+  MatchResult,
+  PrototypeQuizAnswers,
+  UiCat,
+  UiEnergy,
+  UiHouseholdValue,
+  UiLivingValue,
+  UiTlc,
+  UiVibe,
 } from "@/types/cat";
 
-export const DEFAULT_FILTERS: FilterState = {
-  region: "all",
-  lifeStage: "all",
-  coat: "all",
-  feeBracket: "all",
-  specialCare: "all",
-  includeGumtree: false,
-  searchQuery: "",
-};
-
-export function filterCats(cats: Cat[], filters: FilterState): Cat[] {
-  return cats.filter((cat) => {
-    if (cat.status !== "available") return false;
-
-    if (!filters.includeGumtree && cat.source_platform === "gumtree") {
-      return false;
-    }
-
-    if (filters.region !== "all" && cat.region !== filters.region) {
-      return false;
-    }
-
-    if (filters.lifeStage !== "all" && cat.life_stage !== filters.lifeStage) {
-      return false;
-    }
-
-    if (filters.coat !== "all" && cat.coat !== filters.coat) {
-      return false;
-    }
-
-    if (filters.feeBracket !== "all") {
-      if (filters.feeBracket === "under_100" && cat.fee_aud >= 100) return false;
-      if (
-        filters.feeBracket === "100_200" &&
-        (cat.fee_aud < 100 || cat.fee_aud > 200)
-      ) {
-        return false;
-      }
-      if (
-        filters.feeBracket === "200_350" &&
-        (cat.fee_aud <= 200 || cat.fee_aud > 350)
-      ) {
-        return false;
-      }
-      if (filters.feeBracket === "350_plus" && cat.fee_aud <= 350) return false;
-    }
-
-    if (filters.specialCare !== "all") {
-      if (
-        filters.specialCare === "special_needs" &&
-        cat.traits_json.tlc_level !== "special_needs" &&
-        !cat.traits_json.fiv_positive
-      ) {
-        return false;
-      }
-      if (
-        filters.specialCare === "bonded_pair" &&
-        !cat.traits_json.bonded_pair
-      ) {
-        return false;
-      }
-      if (
-        filters.specialCare === "indoor_only" &&
-        !cat.traits_json.indoor_only
-      ) {
-        return false;
-      }
-    }
-
-    if (filters.searchQuery.trim().length > 0) {
-      const q = filters.searchQuery.toLowerCase().trim();
-      const haystack = [
-        cat.name,
-        cat.suburb,
-        cat.region,
-        cat.breed,
-        cat.archetype,
-        cat.quirk,
-      ]
-        .join(" ")
-        .toLowerCase();
-      if (!haystack.includes(q)) return false;
-    }
-
-    return true;
-  });
+export interface QuizQuestionDef {
+  id: keyof PrototypeQuizAnswers;
+  title: string;
+  subtitle: string;
+  multi: boolean;
+  options: Array<{
+    value: string;
+    label: string;
+    desc?: string;
+  }>;
 }
 
-export function isQuizComplete(answers: QuizAnswers): boolean {
-  return (
-    answers.dailyEnergy !== null &&
-    answers.affectionStyle !== null &&
-    answers.household.length > 0 &&
-    answers.homeSetting !== null &&
-    answers.careReadiness !== null
-  );
+export const QUIZ_QUESTIONS: QuizQuestionDef[] = [
+  {
+    id: "energy",
+    title: "What kind of roommate energy do you want?",
+    subtitle:
+      "Think about how much day-to-day interaction feels natural to you.",
+    multi: false,
+    options: [
+      {
+        value: "velcro",
+        label: "Velcro Shadow",
+        desc: "Follows me room to room, chats often, and sleeps right on my lap.",
+      },
+      {
+        value: "balanced",
+        label: "Balanced Buddy",
+        desc: "Up for evening playtime and cuddles, but happy doing their own thing too.",
+      },
+      {
+        value: "chill",
+        label: "Chill Roommate",
+        desc: "Docile, independent, and politely asks for dinner and treats on their terms.",
+      },
+    ],
+  },
+  {
+    id: "vibe",
+    title: "What's your home vibe on a typical Tuesday?",
+    subtitle:
+      "Helps match noise comfort and how long your cat will be solo.",
+    multi: false,
+    options: [
+      {
+        value: "quiet",
+        label: "Quiet Sanctuary",
+        desc: "Calm, predictable routine with mostly adults at home.",
+      },
+      {
+        value: "lively",
+        label: "Lively Household",
+        desc: "Regular visitors, family bustle, or upbeat weekend energy.",
+      },
+      {
+        value: "busy",
+        label: "Busy Worker Bee",
+        desc: "Home is empty for 8–9 hours during standard office days.",
+      },
+    ],
+  },
+  {
+    id: "household",
+    title: "Who else lives at your place?",
+    subtitle: "Select all that apply.",
+    multi: true,
+    options: [
+      { value: "adults_only", label: "Just humans (adults / teens)" },
+      { value: "kids", label: "Kids under 10" },
+      { value: "cat", label: "Cat(s)" },
+      { value: "dog", label: "Dog(s)" },
+    ],
+  },
+  {
+    id: "living",
+    title: "What's your living setup?",
+    subtitle:
+      "Most Greater Sydney rescues require secure indoor environments.",
+    multi: false,
+    options: [
+      {
+        value: "indoor",
+        label: "Strictly indoors",
+        desc: "Apartment or house with screened windows and no outdoor roaming.",
+      },
+      {
+        value: "catio",
+        label: "House with secure catio / enclosed courtyard",
+        desc: "Safe outdoor enclosure or sunroom access.",
+      },
+    ],
+  },
+  {
+    id: "tlc",
+    title: "How do you feel about extra TLC?",
+    subtitle: "Shelters have wonderful cats across all comfort levels.",
+    multi: false,
+    options: [
+      {
+        value: "confident",
+        label: "Confident starter cat",
+        desc: "Easy-going cat ready to settle in quickly.",
+      },
+      {
+        value: "shy",
+        label: "Shy cat needing patience",
+        desc: "Calm home willing to let a timid cat warm up slowly.",
+      },
+      {
+        value: "medical",
+        label: "Happy to manage simple daily meds/diet",
+        desc: "Open to FIV+ or special care cats often overlooked.",
+      },
+    ],
+  },
+];
+
+export function createBlankQuizAnswers(): PrototypeQuizAnswers {
+  return {
+    energy: null,
+    vibe: null,
+    household: [],
+    living: null,
+    tlc: null,
+  };
 }
 
-export function scoreCatsForQuiz(cats: Cat[], answers: QuizAnswers): ScoredCat[] {
-  return cats
-    .map((cat) => {
-      let score = 50; // Neutral baseline
-      const chips: string[] = [];
-      const t = cat.traits_json;
+export function cloneQuizAnswers(
+  src: PrototypeQuizAnswers
+): PrototypeQuizAnswers {
+  return {
+    energy: src.energy || null,
+    vibe: src.vibe || null,
+    household: Array.isArray(src.household) ? [...src.household] : [],
+    living: src.living || null,
+    tlc: src.tlc || null,
+  };
+}
 
-      // 1. Daily energy & play
-      if (answers.dailyEnergy === "low_chill") {
-        if (t.energy === "low") {
-          score += 12;
-          chips.push("Low-key energy");
-        } else if (t.energy === "high") {
-          score -= 10;
-        }
-      } else if (answers.dailyEnergy === "moderate_play") {
-        if (t.energy === "moderate") {
-          score += 12;
-          chips.push("Balanced energy");
-        } else {
-          score += 4;
-        }
-      } else if (answers.dailyEnergy === "high_spirited") {
-        if (t.energy === "high" || t.vibe === "playful") {
-          score += 14;
-          chips.push("Playful energy");
-        }
-      }
+export function isQuizStepValid(
+  draft: PrototypeQuizAnswers,
+  stepIndex: number
+): boolean {
+  const q = QUIZ_QUESTIONS[stepIndex];
+  if (!q) return false;
+  const val = draft[q.id];
+  if (q.multi) {
+    return Array.isArray(val) && val.length > 0;
+  }
+  return val !== null && val !== undefined;
+}
 
-      // 2. Affection & social vibe
-      if (answers.affectionStyle === "velcro_lap" && t.vibe === "velcro") {
-        score += 12;
-        chips.push("Velcro lap-cat");
-      } else if (
-        answers.affectionStyle === "gentle_companion" &&
-        (t.vibe === "calm" || t.vibe === "velcro")
-      ) {
-        score += 10;
-        chips.push("Gentle companion");
-      } else if (
-        answers.affectionStyle === "playful_entertainer" &&
-        (t.vibe === "playful" || t.energy === "high")
-      ) {
-        score += 12;
-        chips.push("Playful spirit");
-      } else if (
-        answers.affectionStyle === "independent_roommate" &&
-        t.vibe === "independent"
-      ) {
-        score += 12;
-        chips.push("Independent soul");
-      }
+export function computeMatch(
+  cat: UiCat,
+  ans: PrototypeQuizAnswers
+): MatchResult {
+  let score = 56;
+  const reasons: string[] = [];
+  const warnings: string[] = [];
 
-      // 3. Household members (multi-select pluralised)
-      if (answers.household.includes("Kids under 10")) {
-        if (t.kid_friendly) {
-          score += 15;
-          chips.push("Kid-friendly");
-        } else {
-          score -= 25;
-        }
-      }
-      if (answers.household.includes("Cat(s)")) {
-        if (t.cat_friendly) {
-          score += 12;
-          chips.push("Cat-friendly");
-        } else {
-          score -= 22;
-        }
-      }
-      if (answers.household.includes("Dog(s)")) {
-        if (t.dog_friendly) {
-          score += 12;
-          chips.push("Dog-friendly");
-        } else {
-          score -= 22;
-        }
-      }
-      if (
-        answers.household.length === 1 &&
-        answers.household[0] === "Just humans (adults / teens)"
-      ) {
-        score += 8;
-        if (!t.kid_friendly && !t.cat_friendly && !t.dog_friendly) {
-          score += 8;
-          chips.push("Thrives solo");
-        }
-      }
-
-      // 4. Sydney home setup
-      if (answers.homeSetting === "apartment") {
-        if (t.indoor_only) {
-          score += 10;
-          chips.push("Indoor-suited");
-        }
-        if (t.energy === "low" || t.energy === "moderate") {
-          score += 4;
-        }
-      } else if (answers.homeSetting === "quiet_retreat") {
-        if (t.vibe === "calm" || t.tlc_level === "extra_patience") {
-          score += 10;
-          chips.push("Calm sanctuary");
-        }
-      } else if (answers.homeSetting === "house_enclosed") {
-        score += 6;
-      }
-
-      // 5. Care & medical comfort
-      if (answers.careReadiness === "special_care_ready") {
-        if (t.tlc_level === "special_needs" || t.fiv_positive) {
-          score += 12;
-          chips.push("Special-care match");
-        }
-      } else if (answers.careReadiness === "patient_shy") {
-        if (t.tlc_level === "extra_patience") {
-          score += 10;
-          chips.push("Patient home");
-        }
-      } else if (answers.careReadiness === "standard") {
-        if (t.tlc_level === "special_needs") {
-          score -= 15;
-        } else {
-          score += 5;
-        }
-      }
-
-      const clamped = Math.max(15, Math.min(99, Math.round(score)));
-      return {
-        cat,
-        matchScore: clamped,
-        matchChips: chips.slice(0, 3),
+  if (ans.energy) {
+    if (cat.energy === ans.energy) {
+      score += 18;
+      const energyLabels: Record<UiEnergy, string> = {
+        velcro: "Lap-loving Velcro Shadow",
+        balanced: "Balanced Buddy energy",
+        chill: "Chill Roommate independence",
       };
-    })
-    .sort((a, b) => b.matchScore - a.matchScore);
+      reasons.push(energyLabels[ans.energy]);
+    } else if (
+      (ans.energy === "balanced" &&
+        (cat.energy === "chill" || cat.energy === "velcro")) ||
+      cat.energy === "balanced"
+    ) {
+      score += 9;
+    }
+  }
+
+  if (ans.vibe) {
+    if (cat.vibe.includes(ans.vibe)) {
+      score += 12;
+      const vibeLabels: Record<UiVibe, string> = {
+        quiet: "Thrives in a quiet home",
+        lively: "Great with lively households",
+        busy: "Happy solo during work hours",
+      };
+      reasons.push(vibeLabels[ans.vibe]);
+    } else if (ans.vibe === "busy") {
+      score -= 10;
+      warnings.push(
+        "Prefers company during the day rather than long solo workdays."
+      );
+    }
+  }
+
+  const hh: UiHouseholdValue[] = ans.household || [];
+  const hasKids = hh.includes("kids");
+  const hasCat = hh.includes("cat");
+  const hasDog = hh.includes("dog");
+  const adultsOnly =
+    hh.includes("adults_only") || (!hasKids && !hasCat && !hasDog);
+
+  if (adultsOnly) {
+    score += 6;
+    reasons.push("Suits an adult/teen household");
+  } else {
+    if (hasKids) {
+      if (cat.kidFriendly) {
+        score += 5;
+        reasons.push("Kid-friendly");
+      } else {
+        score -= 22;
+        warnings.push(
+          "Listed as best in an adult or teen household without young children."
+        );
+      }
+    }
+    if (hasCat) {
+      if (cat.catFriendly) {
+        score += 5;
+        reasons.push("Cat-friendly");
+      } else {
+        score -= 22;
+        warnings.push("Needs to be the only cat in the home.");
+      }
+    }
+    if (hasDog) {
+      if (cat.dogFriendly) {
+        score += 5;
+        reasons.push("Dog-friendly");
+      } else {
+        score -= 22;
+        warnings.push("Best in a home without dogs.");
+      }
+    }
+  }
+
+  if (ans.living === ("indoor" as UiLivingValue)) {
+    score += 5;
+    reasons.push("Apartment / indoor-ready");
+  } else if (ans.living === ("catio" as UiLivingValue)) {
+    score += 5;
+    if (!cat.indoorOnly) reasons.push("Enjoys secure catio access");
+  }
+
+  if (ans.tlc) {
+    if (cat.tlcType === ans.tlc) {
+      score += 8;
+      if (ans.tlc === ("shy" as UiTlc))
+        reasons.push("Matches your patience for a shy cat");
+      if (ans.tlc === ("medical" as UiTlc))
+        reasons.push("Matches your openness to special care");
+    } else if (ans.tlc === "confident" && cat.tlcType !== "confident") {
+      score -= 8;
+      if (cat.tlcType === "shy")
+        warnings.push(
+          "Needs extra patience during the first week to warm up."
+        );
+      if (cat.tlcType === "medical")
+        warnings.push("Has FIV+ indoor-only care guidelines.");
+    }
+  }
+
+  score = Math.max(48, Math.min(99, score));
+  return {
+    score,
+    reasons: reasons.slice(0, 3),
+    warnings,
+  };
 }

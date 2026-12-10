@@ -1,211 +1,192 @@
 "use client";
 
-import { useState } from "react";
-import {
-  AlertCircle,
-  CheckCircle2,
-  ExternalLink,
-  Loader2,
-  MapPin,
-  ShieldCheck,
-} from "lucide-react";
-import { resolveCatImageSrc } from "@/lib/image";
-import type { Cat, CatStatus, VerifyListingResponse } from "@/types/cat";
-
-const PLATFORM_LABELS: Record<Cat["source_platform"], string> = {
-  petrescue: "PetRescue",
-  cpsnsw: "Cat Protection Society NSW",
-  rspcansw: "RSPCA NSW",
-  gumtree: "Community Rehome (Gumtree ≤ $400)",
-};
+import { CatImage } from "@/components/CatImage";
+import type { MatchResult, UiCat } from "@/types/cat";
 
 interface CatCardProps {
-  cat: Cat;
-  matchScore?: number;
-  matchChips?: string[];
-  onSelect?: (cat: Cat) => void;
-  onStatusChange?: (catId: string, newStatus: CatStatus) => void;
+  cat: UiCat;
+  isSaved: boolean;
+  match: MatchResult | null;
+  onOpen: (catId: string) => void;
+  onToggleSave: (catId: string) => void;
 }
 
 export function CatCard({
   cat,
-  matchScore,
-  matchChips = [],
-  onSelect,
-  onStatusChange,
+  isSaved,
+  match,
+  onOpen,
+  onToggleSave,
 }: CatCardProps) {
-  const [verifying, setVerifying] = useState(false);
-  const [tombstone, setTombstone] = useState<string | null>(null);
-  const [imgSrc, setImgSrc] = useState(() =>
-    resolveCatImageSrc(cat.image_url)
-  );
-
-  const isGumtree = cat.source_platform === "gumtree";
-
-  const handleApply = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setVerifying(true);
-    setTombstone(null);
-
-    try {
-      const res = await fetch("/api/verify-listing", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          catId: cat.id,
-          canonicalUrl: cat.canonical_url,
-        }),
-      });
-
-      const data = (await res.json()) as VerifyListingResponse;
-      if (!data.live) {
-        setTombstone(
-          data.reason || "This listing is no longer available."
-        );
-        onStatusChange?.(cat.id, data.status);
-        return;
-      }
-
-      window.open(cat.canonical_url, "_blank", "noopener,noreferrer");
-    } catch {
-      window.open(cat.canonical_url, "_blank", "noopener,noreferrer");
-    } finally {
-      setVerifying(false);
-    }
-  };
+  const isGumtree = cat.sourceType === "gumtree";
+  const isVetPending =
+    cat.vetCardSummary.includes("Not yet") ||
+    cat.vetCardSummary.includes("due");
 
   return (
     <article
-      onClick={() => onSelect?.(cat)}
-      className="group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-[#EAE4DC] bg-white transition hover:border-[#C86D51]/50 hover:shadow-sm"
+      onClick={() => onOpen(cat.id)}
+      className="cat-card group bg-surface border border-almond rounded-3xl overflow-hidden flex flex-col cursor-pointer"
     >
-      {/* Image */}
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#FAF8F5]">
-        <img
-          src={imgSrc}
-          alt={`${cat.name} — ${cat.breed} in ${cat.suburb}`}
-          className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+      <div className="relative aspect-[4/3] bg-sand overflow-hidden">
+        <CatImage
+          src={cat.imageUrl}
+          alt={cat.name}
           loading="lazy"
-          onError={() => setImgSrc("/cat-fallback.svg")}
+          className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
         />
 
-        {/* Top-left Match or Provenance/Freshness Badge */}
-        <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-          {typeof matchScore === "number" ? (
-            <span className="tabular-nums inline-flex items-center gap-1 rounded-full bg-[#3D6B58] px-2.5 py-1 text-xs font-semibold text-white shadow-xs">
-              {matchScore}% Match
-            </span>
-          ) : isGumtree ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-[#F3D19C] bg-[#FEF6E7] px-2.5 py-1 text-[11px] font-semibold text-[#9A5B13]">
-              Community Rehome ≤ $400
-            </span>
+        <div className="absolute top-3 left-3 right-3 flex items-start justify-between gap-2">
+          {match ? (
+            <div className="inline-flex items-center gap-1.5 bg-sage text-white text-xs font-medium px-3 py-1 rounded-full shadow-sm tabular-nums">
+              <span>{match.score}% Match</span>
+              <span className="opacity-75">·</span>
+              <span>{cat.archetype}</span>
+            </div>
           ) : (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF4F1] px-2.5 py-1 text-[11px] font-semibold text-[#3D6B58]">
-              <CheckCircle2 className="h-3 w-3" />
-              Verified Live
-            </span>
-          )}
-
-          {cat.traits_json.bonded_pair && (
-            <span className="rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-medium text-[#231F20]">
-              Bonded Pair
-            </span>
-          )}
-          {cat.traits_json.fiv_positive && (
-            <span className="rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-medium text-[#231F20]">
-              FIV+
-            </span>
-          )}
-        </div>
-
-        {/* Top-right Fee */}
-        <div className="tabular-nums absolute right-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-[#231F20]">
-          ${cat.fee_aud}
-        </div>
-      </div>
-
-      {/* Content */}
-      <div className="flex flex-1 flex-col p-5">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <h3 className="font-editorial text-xl font-semibold capitalize text-[#231F20]">
-              {cat.name}
-            </h3>
-            <p className="mt-0.5 text-xs font-medium text-[#C86D51]">
-              {cat.archetype}
-            </p>
-          </div>
-          <span className="rounded-lg border border-[#EAE4DC] bg-[#FAF8F5] px-2 py-1 text-[11px] font-medium text-[#6E655F]">
-            {cat.life_stage} · {cat.age_label}
-          </span>
-        </div>
-
-        <p className="mt-2.5 line-clamp-2 text-sm leading-relaxed text-[#6E655F]">
-          “{cat.quirk}”
-        </p>
-
-        {/* Transparent Match Chips */}
-        {matchChips.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {matchChips.map((chip) => (
-              <span
-                key={chip}
-                className="rounded-full bg-[#EEF4F1] px-2.5 py-0.5 text-[11px] font-medium text-[#3D6B58]"
-              >
-                {chip}
-              </span>
-            ))}
-          </div>
-        )}
-
-        {/* Location & Vet Badges */}
-        <div className="mt-auto pt-4">
-          <div className="flex items-center justify-between border-t border-[#EAE4DC] pt-3 text-xs text-[#6E655F]">
-            <span className="inline-flex items-center gap-1">
-              <MapPin className="h-3.5 w-3.5 text-[#C86D51]" />
-              {cat.suburb}, {cat.region}
-            </span>
-            <span className="inline-flex items-center gap-1 text-[#3D6B58]">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              {cat.desexed && cat.microchipped
-                ? "Desexed & Chipped"
-                : "Microchipped"}
-            </span>
-          </div>
-
-          {tombstone && (
-            <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#C86D51]/30 bg-[#FAF8F5] p-2.5 text-xs text-[#231F20]">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#C86D51]" />
-              <span>{tombstone}</span>
+            <div className="inline-flex items-center gap-1.5 bg-surface/95 backdrop-blur-sm border border-almond text-espresso text-[11px] font-medium px-2.5 py-1 rounded-full tabular-nums">
+              <span className="w-1.5 h-1.5 rounded-full bg-sage live-dot" />
+              <span>Verified {cat.verifiedMinsAgo}m ago</span>
             </div>
           )}
 
-          <div className="mt-3 flex items-center justify-between gap-3">
-            <span className="text-[11px] text-[#6E655F]">
-              via {PLATFORM_LABELS[cat.source_platform]}
-            </span>
-
-            <button
-              type="button"
-              onClick={handleApply}
-              disabled={verifying || Boolean(tombstone)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#C86D51] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#B55D42] disabled:opacity-50"
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleSave(cat.id);
+            }}
+            aria-label={`Save ${cat.name}`}
+            className="w-9 h-9 rounded-full bg-surface/95 backdrop-blur-sm border border-almond flex items-center justify-center hover:scale-105 transition-transform cursor-pointer"
+          >
+            <svg
+              className={`w-4 h-4 ${
+                isSaved ? "text-terracotta fill-terracotta" : "text-espresso"
+              }`}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
             >
-              {verifying ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  Checking...
-                </>
-              ) : tombstone ? (
-                "Unavailable"
-              ) : (
-                <>
-                  Apply
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </>
-              )}
-            </button>
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"
+              />
+            </svg>
+          </button>
+        </div>
+
+        <div className="quirk-pill absolute bottom-3 left-3 right-3 pointer-events-none">
+          <div className="bg-espresso/90 backdrop-blur-sm text-cream text-xs px-3.5 py-2 rounded-2xl leading-snug">
+            <span className="text-terracotta-light font-semibold">Quirk:</span>{" "}
+            {cat.quirk}
           </div>
+        </div>
+      </div>
+
+      <div className="p-5 flex-1 flex flex-col justify-between">
+        <div>
+          <div className="mb-2">
+            {isGumtree ? (
+              <span className="inline-flex items-center gap-1 bg-amberwarm-light border border-amberwarm-border text-amberwarm text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
+                <svg
+                  className="w-3 h-3 shrink-0"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                >
+                  <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
+                </svg>
+                <span>{cat.shelter}</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 bg-sage-light border border-sage-border text-sage text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
+                <svg
+                  className="w-3 h-3 shrink-0"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M10 1.944A11.954 11.954 0 012.166 5C2.056 5.649 2 6.319 2 7c0 5.225 3.34 9.67 8 11.317C14.66 16.67 18 12.225 18 7c0-.682-.057-1.35-.166-2.001A11.954 11.954 0 0110 1.944zM13.707 8.707a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+                <span>{cat.shelter}</span>
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-baseline justify-between gap-2">
+            <div className="flex items-baseline gap-2">
+              <h2 className="font-serif text-xl font-medium text-espresso group-hover:text-terracotta transition-colors">
+                {cat.name}
+              </h2>
+              <span className="text-xs font-medium text-slatewarm tabular-nums">
+                {cat.ageText} · {cat.lifeStage}
+              </span>
+            </div>
+            <span className="text-xs font-semibold text-espresso tabular-nums">
+              {cat.feeDisplay}
+            </span>
+          </div>
+
+          <p className="text-xs text-slatewarm mt-1 tabular-nums">
+            {cat.suburb} · {cat.distanceKm} km away
+            {cat.rehomeContext ? ` · ${cat.rehomeContext}` : ""}
+          </p>
+
+          <p
+            className={`text-[11px] font-medium ${
+              isVetPending ? "text-amberwarm" : "text-slatewarm"
+            } mt-2`}
+          >
+            {cat.vetCardSummary}
+          </p>
+
+          <div className="flex flex-wrap gap-1.5 mt-3.5">
+            <span className="text-[11px] font-medium bg-sand text-espresso px-2.5 py-1 rounded-full">
+              {cat.archetype}
+            </span>
+            {cat.indoorOnly ? (
+              <span className="text-[11px] font-medium bg-cream border border-almond text-slatewarm px-2.5 py-1 rounded-full">
+                Indoor-only
+              </span>
+            ) : (
+              <span className="text-[11px] font-medium bg-cream border border-almond text-slatewarm px-2.5 py-1 rounded-full">
+                Indoor / Catio
+              </span>
+            )}
+            {cat.specialNeedsLabel ? (
+              <span className="text-[11px] font-medium bg-sage-light text-sage border border-sage-border px-2.5 py-1 rounded-full">
+                {cat.specialNeedsLabel}
+              </span>
+            ) : (
+              <span className="text-[11px] font-medium bg-cream border border-almond text-slatewarm px-2.5 py-1 rounded-full">
+                {cat.coat}
+              </span>
+            )}
+          </div>
+
+          {match && match.reasons.length > 0 && (
+            <div className="mt-3 pt-2.5 border-t border-almond/80 flex flex-wrap gap-1.5">
+              {match.reasons.map((r) => (
+                <span
+                  key={r}
+                  className="text-[11px] text-sage bg-sage-light/70 px-2 py-0.5 rounded-md"
+                >
+                  &#10003; {r}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="mt-4 pt-3 border-t border-almond/70 flex items-center justify-between text-[11px] text-slatewarm tabular-nums">
+          <span>Synced {cat.verifiedMinsAgo}m ago</span>
+          <span className="font-medium text-espresso group-hover:text-terracotta transition-colors">
+            View profile &rarr;
+          </span>
         </div>
       </div>
     </article>
