@@ -33,6 +33,7 @@ export function CatCard({
 }: CatCardProps) {
   const [verifying, setVerifying] = useState(false);
   const [tombstone, setTombstone] = useState<string | null>(null);
+  const [imgSrc, setImgSrc] = useState(cat.image_url || "/cat-fallback.svg");
 
   const handleApply = async () => {
     setVerifying(true);
@@ -70,10 +71,11 @@ export function CatCard({
       {/* Image */}
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#FAF8F5]">
         <img
-          src={cat.image_url}
+          src={imgSrc}
           alt={`${cat.name} — ${cat.breed} in ${cat.suburb}`}
           className="h-full w-full object-cover"
           loading="lazy"
+          onError={() => setImgSrc("/cat-fallback.svg")}
         />
 
         {/* Top-left Match or Freshness Badge */}

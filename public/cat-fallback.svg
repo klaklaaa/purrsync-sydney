@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#FAF8F5"/>
+  <circle cx="200" cy="145" r="56" fill="#EAE4DC"/>
+  <path d="M160 115 L152 80 L182 100 Z" fill="#C86D51" opacity="0.85"/>
+  <path d="M240 115 L248 80 L218 100 Z" fill="#C86D51" opacity="0.85"/>
+  <circle cx="182" cy="140" r="5" fill="#231F20"/>
+  <circle cx="218" cy="140" r="5" fill="#231F20"/>
+  <path d="M195 152 L205 152 L200 158 Z" fill="#C86D51"/>
+  <path d="M190 164 Q200 172 210 164" stroke="#231F20" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+  <text x="200" y="236" text-anchor="middle" font-family="Georgia, serif" font-size="14" fill="#6E655F">PurrSync Sydney</text>
+</svg>
