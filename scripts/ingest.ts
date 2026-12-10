@@ -1,4 +1,5 @@
 import { getSupabaseAdminClient } from "../src/lib/supabase";
+import { SEED_CATS } from "../src/data/seedCats";
 import { PetRescueAdapter } from "./adapters/petrescue";
 import { CpsNswAdapter } from "./adapters/cpsnsw";
 import { RspcaNswAdapter } from "./adapters/rspcansw";
@@ -13,14 +14,84 @@ const ADAPTERS: CatSourceAdapter[] = [
   new GumtreeNswAdapter(),
 ];
 
-async function runIngest() {
+async function seedDatabase() {
   const supabase = getSupabaseAdminClient();
   if (!supabase) {
     console.error(
-      "[ingest] Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY. Exiting."
+      "[seed] Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SECRET_KEY. Exiting."
     );
     process.exit(1);
   }
+
+  console.log(`\n[seed] Upserting ${SEED_CATS.length} curated Greater Sydney cats...`);
+  let upserted = 0;
+  let skipped = 0;
+
+  for (const cat of SEED_CATS) {
+    const { error } = await supabase.from("cats").upsert(
+      {
+        source_platform: cat.source_platform,
+        source_listing_id: cat.source_listing_id,
+        canonical_url: cat.canonical_url,
+        name: cat.name,
+        suburb: cat.suburb,
+        region: cat.region,
+        life_stage: cat.life_stage,
+        age_label: cat.age_label,
+        breed: cat.breed,
+        coat: cat.coat,
+        fee_aud: cat.fee_aud,
+        desexed: cat.desexed,
+        microchipped: cat.microchipped,
+        vaccinated: cat.vaccinated,
+        microchip_number: cat.microchip_number,
+        image_url: cat.image_url,
+        bio_raw: cat.bio_raw,
+        archetype: cat.archetype,
+        quirk: cat.quirk,
+        traits_json: cat.traits_json,
+        status: cat.status,
+        last_verified_at: new Date().toISOString(),
+      },
+      { onConflict: "source_platform,source_listing_id" }
+    );
+
+    if (error) {
+      console.warn(`[seed] Failed ${cat.name}:`, error.message);
+      skipped++;
+    } else {
+      upserted++;
+    }
+  }
+
+  await supabase.from("sync_logs").insert({
+    platform: "seed",
+    finished_at: new Date().toISOString(),
+    status: "completed",
+    fetched_count: SEED_CATS.length,
+    upserted_count: upserted,
+    skipped_count: skipped,
+  });
+
+  console.log(`[seed] Completed: upserted=${upserted}, skipped=${skipped}`);
+}
+
+async function runIngest() {
+  const args = process.argv.slice(2);
+  if (args.includes("--seed")) {
+    await seedDatabase();
+    return;
+  }
+
+  const supabase = getSupabaseAdminClient();
+  if (!supabase) {
+    console.error(
+      "[ingest] Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SECRET_KEY. Exiting."
+    );
+    process.exit(1);
+  }
+
+  let totalUpserted = 0;
 
   for (const adapter of ADAPTERS) {
     console.log(`\n[ingest] Starting ${adapter.displayName}...`);
@@ -41,7 +112,9 @@ async function runIngest() {
     try {
       const rawListings = await adapter.fetchListings();
       fetchedCount = rawListings.length;
-      console.log(`[ingest] Fetched ${fetchedCount} listings from ${adapter.platform}`);
+      console.log(
+        `[ingest] Fetched ${fetchedCount} listings from ${adapter.platform}`
+      );
 
       for (const raw of rawListings) {
         try {
@@ -76,10 +149,14 @@ async function runIngest() {
           );
 
           if (error) {
-            console.warn(`[ingest] Upsert skipped for ${raw.name}:`, error.message);
+            console.warn(
+              `[ingest] Upsert skipped for ${raw.name}:`,
+              error.message
+            );
             skippedCount++;
           } else {
             upsertedCount++;
+            totalUpserted++;
           }
         } catch (itemErr) {
           console.warn(`[ingest] Failed normalising ${raw.name}:`, itemErr);
@@ -121,6 +198,13 @@ async function runIngest() {
           .eq("id", logRow.id);
       }
     }
+  }
+
+  if (totalUpserted === 0) {
+    console.log(
+      "\n[ingest] Live adapters returned 0 listings; running initial seed fallback..."
+    );
+    await seedDatabase();
   }
 }
 
