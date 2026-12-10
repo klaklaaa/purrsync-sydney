@@ -77,21 +77,25 @@ export interface FilterState {
 }
 
 export type HouseholdMember =
-  | "Just humans"
+  | "Just humans (adults / teens)"
   | "Kids under 10"
   | "Cat(s)"
   | "Dog(s)";
 
+export type DailyEnergy = "low_chill" | "moderate_play" | "high_spirited";
+export type AffectionStyle =
+  | "velcro_lap"
+  | "gentle_companion"
+  | "playful_entertainer"
+  | "independent_roommate";
 export type HomeSetting = "apartment" | "house_enclosed" | "quiet_retreat";
-export type DailyRoutine = "wfh_company" | "balanced_day" | "calm_evenings";
-export type AffectionStyle = "velcro_lap" | "gentle_companion" | "playful_entertainer" | "independent_roommate";
 export type CareReadiness = "standard" | "patient_shy" | "special_care_ready";
 
 export interface QuizAnswers {
+  dailyEnergy: DailyEnergy | null;
+  affectionStyle: AffectionStyle | null;
   household: HouseholdMember[];
   homeSetting: HomeSetting | null;
-  dailyRoutine: DailyRoutine | null;
-  affectionStyle: AffectionStyle | null;
   careReadiness: CareReadiness | null;
 }
 

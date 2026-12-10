@@ -158,6 +158,7 @@ export default function HomePage() {
         isOpen={quizOpen}
         onClose={() => setQuizOpen(false)}
         onComplete={(answers) => setQuizAnswers(answers)}
+        onResetRanking={() => setQuizAnswers(null)}
       />
 
       <CatDetailDrawer

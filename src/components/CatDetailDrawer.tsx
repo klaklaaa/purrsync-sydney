@@ -105,7 +105,7 @@ export function CatDetailDrawer({
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold shadow-xs ${
                 isGumtree
-                  ? "bg-[#FAF8F5] text-[#C86D51] border border-[#C86D51]/30"
+                  ? "border border-[#F3D19C] bg-[#FEF6E7] text-[#9A5B13]"
                   : "bg-[#3D6B58] text-white"
               }`}
             >

@@ -96,7 +96,7 @@ export function CatCard({
               {matchScore}% Match
             </span>
           ) : isGumtree ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-[#C86D51]/30 bg-[#FAF8F5]/95 px-2.5 py-1 text-[11px] font-semibold text-[#C86D51]">
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#F3D19C] bg-[#FEF6E7] px-2.5 py-1 text-[11px] font-semibold text-[#9A5B13]">
               Community Rehome ≤ $400
             </span>
           ) : (

@@ -95,10 +95,10 @@ export function filterCats(cats: Cat[], filters: FilterState): Cat[] {
 
 export function isQuizComplete(answers: QuizAnswers): boolean {
   return (
+    answers.dailyEnergy !== null &&
+    answers.affectionStyle !== null &&
     answers.household.length > 0 &&
     answers.homeSetting !== null &&
-    answers.dailyRoutine !== null &&
-    answers.affectionStyle !== null &&
     answers.careReadiness !== null
   );
 }
@@ -110,7 +110,53 @@ export function scoreCatsForQuiz(cats: Cat[], answers: QuizAnswers): ScoredCat[]
       const chips: string[] = [];
       const t = cat.traits_json;
 
-      // 1. Household compatibility (multi-select pluralised)
+      // 1. Daily energy & play
+      if (answers.dailyEnergy === "low_chill") {
+        if (t.energy === "low") {
+          score += 12;
+          chips.push("Low-key energy");
+        } else if (t.energy === "high") {
+          score -= 10;
+        }
+      } else if (answers.dailyEnergy === "moderate_play") {
+        if (t.energy === "moderate") {
+          score += 12;
+          chips.push("Balanced energy");
+        } else {
+          score += 4;
+        }
+      } else if (answers.dailyEnergy === "high_spirited") {
+        if (t.energy === "high" || t.vibe === "playful") {
+          score += 14;
+          chips.push("Playful energy");
+        }
+      }
+
+      // 2. Affection & social vibe
+      if (answers.affectionStyle === "velcro_lap" && t.vibe === "velcro") {
+        score += 12;
+        chips.push("Velcro lap-cat");
+      } else if (
+        answers.affectionStyle === "gentle_companion" &&
+        (t.vibe === "calm" || t.vibe === "velcro")
+      ) {
+        score += 10;
+        chips.push("Gentle companion");
+      } else if (
+        answers.affectionStyle === "playful_entertainer" &&
+        (t.vibe === "playful" || t.energy === "high")
+      ) {
+        score += 12;
+        chips.push("Playful spirit");
+      } else if (
+        answers.affectionStyle === "independent_roommate" &&
+        t.vibe === "independent"
+      ) {
+        score += 12;
+        chips.push("Independent soul");
+      }
+
+      // 3. Household members (multi-select pluralised)
       if (answers.household.includes("Kids under 10")) {
         if (t.kid_friendly) {
           score += 15;
@@ -137,7 +183,7 @@ export function scoreCatsForQuiz(cats: Cat[], answers: QuizAnswers): ScoredCat[]
       }
       if (
         answers.household.length === 1 &&
-        answers.household[0] === "Just humans"
+        answers.household[0] === "Just humans (adults / teens)"
       ) {
         score += 8;
         if (!t.kid_friendly && !t.cat_friendly && !t.dog_friendly) {
@@ -146,7 +192,7 @@ export function scoreCatsForQuiz(cats: Cat[], answers: QuizAnswers): ScoredCat[]
         }
       }
 
-      // 2. Home setting
+      // 4. Sydney home setup
       if (answers.homeSetting === "apartment") {
         if (t.indoor_only) {
           score += 10;
@@ -158,55 +204,13 @@ export function scoreCatsForQuiz(cats: Cat[], answers: QuizAnswers): ScoredCat[]
       } else if (answers.homeSetting === "quiet_retreat") {
         if (t.vibe === "calm" || t.tlc_level === "extra_patience") {
           score += 10;
-          chips.push("Calm home match");
+          chips.push("Calm sanctuary");
         }
       } else if (answers.homeSetting === "house_enclosed") {
         score += 6;
       }
 
-      // 3. Daily routine
-      if (answers.dailyRoutine === "wfh_company") {
-        if (t.vibe === "velcro" || t.vibe === "calm") {
-          score += 10;
-          chips.push("WFH companion");
-        }
-      } else if (answers.dailyRoutine === "balanced_day") {
-        if (t.vibe === "independent" || t.energy === "moderate") {
-          score += 8;
-          chips.push("Balanced routine");
-        }
-      } else if (answers.dailyRoutine === "calm_evenings") {
-        if (t.energy === "low" || t.vibe === "calm") {
-          score += 10;
-          chips.push("Evening lounger");
-        }
-      }
-
-      // 4. Affection style
-      if (answers.affectionStyle === "velcro_lap" && t.vibe === "velcro") {
-        score += 12;
-        chips.push("Lap-cat");
-      } else if (
-        answers.affectionStyle === "gentle_companion" &&
-        (t.vibe === "calm" || t.vibe === "velcro")
-      ) {
-        score += 10;
-        chips.push("Gentle vibe");
-      } else if (
-        answers.affectionStyle === "playful_entertainer" &&
-        (t.vibe === "playful" || t.energy === "high")
-      ) {
-        score += 12;
-        chips.push("Playful spirit");
-      } else if (
-        answers.affectionStyle === "independent_roommate" &&
-        t.vibe === "independent"
-      ) {
-        score += 12;
-        chips.push("Independent soul");
-      }
-
-      // 5. Care readiness
+      // 5. Care & medical comfort
       if (answers.careReadiness === "special_care_ready") {
         if (t.tlc_level === "special_needs" || t.fiv_positive) {
           score += 12;
