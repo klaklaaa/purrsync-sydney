@@ -1,4 +1,3 @@
-import "dotenv/config";
 import { getSupabaseAdminClient } from "../src/lib/supabase";
 import { PetRescueAdapter } from "./adapters/petrescue";
 import { CpsNswAdapter } from "./adapters/cpsnsw";
