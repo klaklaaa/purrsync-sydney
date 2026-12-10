@@ -25,7 +25,7 @@ export async function GET() {
     .order("last_verified_at", { ascending: false })
     .limit(200);
 
-  if (error || !data || data.length < PROTOTYPE_CATS.length) {
+  if (error || !data || data.length === 0) {
     if (error) {
       console.warn("[/api/cats] Falling back to prototype cats:", error.message);
     }

@@ -90,10 +90,17 @@ export class GumtreeNswAdapter implements CatSourceAdapter {
       });
 
       const page = await context.newPage();
-      await page.goto(
+      const res = await page.goto(
         "https://www.gumtree.com.au/s-cats-kittens/sydney/c18456l3003435",
         { waitUntil: "domcontentloaded", timeout: 15000 }
       );
+
+      if (res && res.status() === 403) {
+        console.warn(
+          "[gumtree] HTTP 403 from Gumtree WAF on this IP; skipping live Gumtree scrape."
+        );
+        return [];
+      }
 
       // Polite delay
       await page.waitForTimeout(1500);

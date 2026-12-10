@@ -114,3 +114,9 @@ CREATE POLICY "Service role manages sync_logs"
   TO service_role
   USING (true)
   WITH CHECK (true);
+
+-- Explicit table-level privileges (required alongside RLS in Postgres)
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+GRANT SELECT ON public.cats TO anon, authenticated;
+GRANT ALL ON public.cats TO service_role;
+GRANT ALL ON public.sync_logs TO service_role;

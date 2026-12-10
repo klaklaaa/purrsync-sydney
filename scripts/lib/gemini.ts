@@ -85,7 +85,7 @@ export async function normaliseBioWithGemini(
 
   try {
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: "gemini-3.5-flash-lite",
       contents: `Normalise this Sydney cat adoption bio for "${name}" into structured traits.\n\nBio:\n${bioRaw}`,
       config: {
         systemInstruction:
