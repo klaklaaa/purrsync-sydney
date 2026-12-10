@@ -9,19 +9,21 @@ import {
   MapPin,
   ShieldCheck,
 } from "lucide-react";
+import { resolveCatImageSrc } from "@/lib/image";
 import type { Cat, CatStatus, VerifyListingResponse } from "@/types/cat";
 
 const PLATFORM_LABELS: Record<Cat["source_platform"], string> = {
   petrescue: "PetRescue",
   cpsnsw: "Cat Protection Society NSW",
   rspcansw: "RSPCA NSW",
-  gumtree: "Gumtree Community",
+  gumtree: "Community Rehome (Gumtree ≤ $400)",
 };
 
 interface CatCardProps {
   cat: Cat;
   matchScore?: number;
   matchChips?: string[];
+  onSelect?: (cat: Cat) => void;
   onStatusChange?: (catId: string, newStatus: CatStatus) => void;
 }
 
@@ -29,13 +31,19 @@ export function CatCard({
   cat,
   matchScore,
   matchChips = [],
+  onSelect,
   onStatusChange,
 }: CatCardProps) {
   const [verifying, setVerifying] = useState(false);
   const [tombstone, setTombstone] = useState<string | null>(null);
-  const [imgSrc, setImgSrc] = useState(cat.image_url || "/cat-fallback.svg");
+  const [imgSrc, setImgSrc] = useState(() =>
+    resolveCatImageSrc(cat.image_url)
+  );
 
-  const handleApply = async () => {
+  const isGumtree = cat.source_platform === "gumtree";
+
+  const handleApply = async (e: React.MouseEvent) => {
+    e.stopPropagation();
     setVerifying(true);
     setTombstone(null);
 
@@ -67,22 +75,29 @@ export function CatCard({
   };
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-2xl border border-[#EAE4DC] bg-white transition hover:border-[#C86D51]/40">
+    <article
+      onClick={() => onSelect?.(cat)}
+      className="group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-[#EAE4DC] bg-white transition hover:border-[#C86D51]/50 hover:shadow-sm"
+    >
       {/* Image */}
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#FAF8F5]">
         <img
           src={imgSrc}
           alt={`${cat.name} — ${cat.breed} in ${cat.suburb}`}
-          className="h-full w-full object-cover"
+          className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
           loading="lazy"
           onError={() => setImgSrc("/cat-fallback.svg")}
         />
 
-        {/* Top-left Match or Freshness Badge */}
+        {/* Top-left Match or Provenance/Freshness Badge */}
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           {typeof matchScore === "number" ? (
             <span className="tabular-nums inline-flex items-center gap-1 rounded-full bg-[#3D6B58] px-2.5 py-1 text-xs font-semibold text-white shadow-xs">
               {matchScore}% Match
+            </span>
+          ) : isGumtree ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#C86D51]/30 bg-[#FAF8F5]/95 px-2.5 py-1 text-[11px] font-semibold text-[#C86D51]">
+              Community Rehome ≤ $400
             </span>
           ) : (
             <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF4F1] px-2.5 py-1 text-[11px] font-semibold text-[#3D6B58]">
@@ -152,7 +167,9 @@ export function CatCard({
             </span>
             <span className="inline-flex items-center gap-1 text-[#3D6B58]">
               <ShieldCheck className="h-3.5 w-3.5" />
-              {cat.desexed && cat.microchipped ? "Desexed & Chipped" : "Microchipped"}
+              {cat.desexed && cat.microchipped
+                ? "Desexed & Chipped"
+                : "Microchipped"}
             </span>
           </div>
 

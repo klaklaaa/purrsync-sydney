@@ -18,7 +18,7 @@ export const SEED_CATS: Cat[] = [
     microchipped: true,
     vaccinated: true,
     microchip_number: "900164001928374",
-    image_url: "https://cataas.com/cat/orange?width=640&height=480",
+    image_url: "/cats/cat-001.jpg",
     bio_raw:
       "Marmalade is a gentle ginger gentleman who loves sunlit floorboards and quiet afternoons. He's happiest curled beside a laptop while you work, and greets you at the door with a soft trill.",
     archetype: "Sunbeam Supervisor",
@@ -53,7 +53,7 @@ export const SEED_CATS: Cat[] = [
     microchipped: true,
     vaccinated: true,
     microchip_number: "900164002837461",
-    image_url: "https://cataas.com/cat/tuxedo?width=640&height=480",
+    image_url: "/cats/cat-002.jpg",
     bio_raw:
       "Bonded tuxedo siblings Nori and Miso do everything together—from synchronised bird-watching to evening zoomies. Great with respectful kids and cat-savvy dogs.",
     archetype: "Synchronised Duo",
@@ -89,7 +89,7 @@ export const SEED_CATS: Cat[] = [
     microchipped: true,
     vaccinated: true,
     microchip_number: "900032004819203",
-    image_url: "https://cataas.com/cat/tabby?width=640&height=480",
+    image_url: "/cats/cat-003.jpg",
     bio_raw:
       "Biscuit is a dignified senior lady looking for a peaceful retirement home. She is FIV+ (healthy and indoor-only) and adores chin scratches and warm woollen blankets.",
     archetype: "Velvet Retiree",
@@ -125,7 +125,7 @@ export const SEED_CATS: Cat[] = [
     microchipped: true,
     vaccinated: true,
     microchip_number: "900164008172635",
-    image_url: "https://cataas.com/cat/kitten?width=640&height=480",
+    image_url: "/cats/cat-004.jpg",
     bio_raw:
       "Banksia is a curious tabby kitten raised in foster care with two kids and a gentle greyhound. Fearless with feather wands and endlessly affectionate.",
     archetype: "Pocket Adventurer",
@@ -160,7 +160,7 @@ export const SEED_CATS: Cat[] = [
     microchipped: true,
     vaccinated: true,
     microchip_number: "900164003391827",
-    image_url: "https://cataas.com/cat/gray?width=640&height=480",
+    image_url: "/cats/cat-005.jpg",
     bio_raw:
       "Clover is a shy but deeply loyal silver-blue beauty. She takes a week or two to settle in, then becomes your quiet shadow.",
     archetype: "Quiet Confidante",
@@ -195,7 +195,7 @@ export const SEED_CATS: Cat[] = [
     microchipped: true,
     vaccinated: true,
     microchip_number: "900032009912345",
-    image_url: "https://cataas.com/cat/black?width=640&height=480",
+    image_url: "/cats/cat-006.jpg",
     bio_raw:
       "Otis is an inquisitive black-and-white youngster with boundless charm. He loves puzzle feeders, tunnel games, and chatting from the windowsill.",
     archetype: "Window Watcher",
@@ -230,7 +230,7 @@ export const SEED_CATS: Cat[] = [
     microchipped: true,
     vaccinated: true,
     microchip_number: "900164007728190",
-    image_url: "https://cataas.com/cat/siamese?width=640&height=480",
+    image_url: "/cats/cat-007.jpg",
     bio_raw:
       "Saffron is a warm, chocolate-toned senior who wants nothing more than a lap to nap on and a sunny spot by the window.",
     archetype: "Lap Philosopher",
@@ -265,7 +265,7 @@ export const SEED_CATS: Cat[] = [
     microchipped: true,
     vaccinated: true,
     microchip_number: "900164004418273",
-    image_url: "https://cataas.com/cat/fluffy?width=640&height=480",
+    image_url: "/cats/cat-008.jpg",
     bio_raw:
       "Juniper is a fluffy tortoiseshell who loves evening brushing sessions and watching rain from a warm terrace window.",
     archetype: "Terrace Muse",
@@ -302,7 +302,7 @@ export const SEED_CATS: Cat[] = [
     microchipped: true,
     vaccinated: true,
     microchip_number: "900164005512908",
-    image_url: "https://cataas.com/cat/white?width=640&height=480",
+    image_url: "/cats/cat-009.jpg",
     bio_raw:
       "Community rehome due to overseas relocation. Pippa is a cloud-soft Ragdoll mix who loves calm apartments, brushing sessions, and sleeping at the foot of the bed.",
     archetype: "Cloud Companion",
@@ -338,7 +338,7 @@ export const SEED_CATS: Cat[] = [
     microchipped: true,
     vaccinated: true,
     microchip_number: "900164006629184",
-    image_url: "https://cataas.com/cat/cute?width=640&height=480",
+    image_url: "/cats/cat-010.jpg",
     bio_raw:
       "Private rehome due to owner allergy. Felix is a calm, litter-trained indoor gentleman with full NSW microchip and vaccination records.",
     archetype: "Gentleman Lodger",
@@ -374,7 +374,7 @@ export const SEED_CATS: Cat[] = [
     microchipped: true,
     vaccinated: true,
     microchip_number: "900164009918274",
-    image_url: "https://cataas.com/cat/calico?width=640&height=480",
+    image_url: "/cats/cat-011.jpg",
     bio_raw:
       "Community rehome (family moving interstate). Maple is desexed, microchipped, and vaccinated, and loves interactive wand play.",
     archetype: "Feather Chaser",

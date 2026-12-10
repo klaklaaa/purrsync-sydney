@@ -10,6 +10,13 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  webpack: (config, { dev }) => {
+    // Avoid eval-based source maps in dev so strict CSP preview frames never block React hydration
+    if (dev) {
+      config.devtool = "source-map";
+    }
+    return config;
+  },
 };
 
 export default nextConfig;

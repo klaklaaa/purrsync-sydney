@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Cat as CatIcon, RotateCcw, Sparkles } from "lucide-react";
 import { CatCard } from "@/components/CatCard";
+import { CatDetailDrawer } from "@/components/CatDetailDrawer";
 import { FilterBar } from "@/components/FilterBar";
 import { MatchmakerQuizModal } from "@/components/MatchmakerQuizModal";
 import { SEED_CATS } from "@/data/seedCats";
@@ -18,6 +19,7 @@ export default function HomePage() {
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
   const [quizOpen, setQuizOpen] = useState(false);
   const [quizAnswers, setQuizAnswers] = useState<QuizAnswers | null>(null);
+  const [selectedCat, setSelectedCat] = useState<Cat | null>(null);
 
   useEffect(() => {
     fetch("/api/cats")
@@ -136,6 +138,7 @@ export default function HomePage() {
                     cat={cat}
                     matchScore={matchScore}
                     matchChips={matchChips}
+                    onSelect={setSelectedCat}
                     onStatusChange={handleStatusChange}
                   />
                 ))
@@ -143,6 +146,7 @@ export default function HomePage() {
                   <CatCard
                     key={cat.id}
                     cat={cat}
+                    onSelect={setSelectedCat}
                     onStatusChange={handleStatusChange}
                   />
                 ))}
@@ -154,6 +158,12 @@ export default function HomePage() {
         isOpen={quizOpen}
         onClose={() => setQuizOpen(false)}
         onComplete={(answers) => setQuizAnswers(answers)}
+      />
+
+      <CatDetailDrawer
+        cat={selectedCat}
+        onClose={() => setSelectedCat(null)}
+        onStatusChange={handleStatusChange}
       />
     </div>
   );
