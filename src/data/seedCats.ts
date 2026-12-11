@@ -755,5 +755,6 @@ export function mapSupabaseCatToUiCat(row: Cat): UiCat {
     imageUrl: resolveCatImageSrc(row.image_url),
     jitStatus: t.jit_status || "available",
     applyUrl: row.canonical_url,
+    tldrSummary: t.tldr_summary,
   };
 }

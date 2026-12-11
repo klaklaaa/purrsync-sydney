@@ -154,7 +154,7 @@ export class CpsNswAdapter implements CatSourceAdapter {
             c.img ||
             "https://catprotection.org.au/wp-content/uploads/2026/12/Rowena_C44330_forweb.jpg",
           bio_raw:
-            bioParts.join(" ") ||
+            bioParts.join("\n\n") ||
             `${c.name} is available for adoption at Cat Protection Society NSW in Newtown.`,
           seller_type: "rescue",
         });

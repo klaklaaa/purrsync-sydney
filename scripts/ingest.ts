@@ -76,10 +76,65 @@ async function seedDatabase() {
   console.log(`[seed] Completed: upserted=${upserted}, skipped=${skipped}`);
 }
 
+async function backfillTldr() {
+  const supabase = getSupabaseAdminClient();
+  if (!supabase) {
+    console.error(
+      "[backfill] Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SECRET_KEY. Exiting."
+    );
+    process.exit(1);
+  }
+
+  const { data: rows, error } = await supabase
+    .from("cats")
+    .select("id, name, bio_raw, traits_json")
+    .eq("status", "available");
+
+  if (error || !rows) {
+    console.error("[backfill] Failed to fetch cats:", error?.message);
+    process.exit(1);
+  }
+
+  let updated = 0;
+  let skipped = 0;
+
+  for (const row of rows) {
+    const existingTraits = (row.traits_json || {}) as Record<string, unknown>;
+    if (existingTraits.tldr_summary) {
+      skipped++;
+      continue;
+    }
+
+    const normalised = await normaliseBioWithGemini(row.name, row.bio_raw);
+    const mergedTraits = {
+      ...existingTraits,
+      tldr_summary: normalised.traits.tldr_summary,
+    };
+
+    const { error: upErr } = await supabase
+      .from("cats")
+      .update({ traits_json: mergedTraits })
+      .eq("id", row.id);
+
+    if (upErr) {
+      console.warn(`[backfill] Failed ${row.name}:`, upErr.message);
+    } else {
+      updated++;
+      console.log(`[backfill] Generated tldr_summary for ${row.name}`);
+    }
+  }
+
+  console.log(`[backfill] Done: updated=${updated}, skipped=${skipped}`);
+}
+
 async function runIngest() {
   const args = process.argv.slice(2);
   if (args.includes("--seed")) {
     await seedDatabase();
+    return;
+  }
+  if (args.includes("--backfill-tldr")) {
+    await backfillTldr();
     return;
   }
 

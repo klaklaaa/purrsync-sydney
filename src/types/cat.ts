@@ -46,6 +46,11 @@ export interface CatTraits {
   vet_checklist?: Array<{ label: string; done: boolean }>;
   vet_card_summary?: string;
   jit_status?: "available" | "just_adopted";
+  tldr_summary?: {
+    vibe: string;
+    ideal_home: string;
+    care_notes: string;
+  };
 }
 
 export interface Cat {
@@ -127,6 +132,11 @@ export interface UiCat {
   imageUrl: string;
   jitStatus: "available" | "just_adopted";
   applyUrl: string;
+  tldrSummary?: {
+    vibe: string;
+    ideal_home: string;
+    care_notes: string;
+  };
 }
 
 export interface PrototypeQuizAnswers {

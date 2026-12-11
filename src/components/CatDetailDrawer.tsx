@@ -217,18 +217,39 @@ export function CatDetailDrawer({
             </div>
           )}
 
-          <div className="bg-surface border border-almond rounded-2xl p-4">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-terracotta block mb-1">
-              Standout Quirk
+          <div className="bg-surface border border-almond rounded-2xl p-4 space-y-2.5">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-terracotta block">
+              TL;DR
             </span>
-            <p className="text-sm text-espresso font-medium">“{cat.quirk}”</p>
+            <ul className="space-y-1.5 text-sm text-espresso">
+              <li>
+                <strong className="font-medium">Vibe:</strong>{" "}
+                {cat.tldrSummary?.vibe || cat.archetype}
+              </li>
+              <li>
+                <strong className="font-medium">Ideal home:</strong>{" "}
+                {cat.tldrSummary?.ideal_home ||
+                  (cat.indoorOnly
+                    ? "Indoor-only home"
+                    : "Indoors or secure catio")}
+              </li>
+              <li>
+                <strong className="font-medium">Care notes:</strong>{" "}
+                {cat.tldrSummary?.care_notes || cat.vetCardSummary}
+              </li>
+            </ul>
+            <p className="text-[11px] text-slatewarm pt-1">
+              Summarised from the shelter&apos;s listing
+            </p>
           </div>
 
           <div>
             <h3 className="font-serif text-base font-medium text-espresso mb-2">
               About {cat.name}
             </h3>
-            <p className="text-sm text-slatewarm leading-relaxed">{cat.bio}</p>
+            <p className="text-sm text-slatewarm leading-relaxed whitespace-pre-line">
+              {cat.bio}
+            </p>
           </div>
 
           <div>

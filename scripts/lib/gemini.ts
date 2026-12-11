@@ -13,12 +13,12 @@ const BIO_SCHEMA = {
     archetype: {
       type: Type.STRING,
       description:
-        "A warm, editorial 2-3 word personality archetype (e.g. 'Sunbeam Supervisor', 'Pocket Adventurer', 'Velvet Retiree').",
+        "A 2-3 word personality archetype grounded in the bio (e.g. 'Quiet Companion', 'Playful Explorer').",
     },
     quirk: {
       type: Type.STRING,
       description:
-        "One short, charming sentence (max 15 words) capturing a specific habit or trait from the bio.",
+        "One short factual sentence (max 15 words) from the bio.",
     },
     energy: {
       type: Type.STRING,
@@ -36,6 +36,26 @@ const BIO_SCHEMA = {
       type: Type.STRING,
       enum: ["standard", "extra_patience", "special_needs"],
     },
+    tldr_summary: {
+      type: Type.OBJECT,
+      properties: {
+        vibe: {
+          type: Type.STRING,
+          description: "Crisp bullet for Vibe based strictly on facts in the bio.",
+        },
+        ideal_home: {
+          type: Type.STRING,
+          description:
+            "Crisp bullet for Ideal home based strictly on facts in the bio.",
+        },
+        care_notes: {
+          type: Type.STRING,
+          description:
+            "Crisp bullet for Care notes based strictly on facts in the bio.",
+        },
+      },
+      required: ["vibe", "ideal_home", "care_notes"],
+    },
   },
   required: [
     "archetype",
@@ -47,27 +67,48 @@ const BIO_SCHEMA = {
     "dog_friendly",
     "indoor_only",
     "tlc_level",
+    "tldr_summary",
   ],
 };
 
 function heuristicFallback(bioRaw: string): NormalisedBio {
   const lower = bioRaw.toLowerCase();
   const isFiv = lower.includes("fiv");
-  const isShy = lower.includes("shy") || lower.includes("patient") || lower.includes("timid");
+  const isShy =
+    lower.includes("shy") ||
+    lower.includes("patient") ||
+    lower.includes("timid");
+  const indoor = lower.includes("indoor");
 
   return {
     archetype: isFiv ? "Gentle Soul" : "Sydney Companion",
-    quirk: "Looking for a warm spot by a sunlit Sydney window.",
+    quirk: "Listed for adoption in Greater Sydney.",
     traits: {
-      energy: lower.includes("kitten") || lower.includes("playful") ? "high" : "moderate",
-      vibe: lower.includes("lap") || lower.includes("cuddle") ? "velcro" : "calm",
+      energy:
+        lower.includes("kitten") || lower.includes("playful")
+          ? "high"
+          : "moderate",
+      vibe:
+        lower.includes("lap") || lower.includes("cuddle") ? "velcro" : "calm",
       kid_friendly: !lower.includes("no kids") && !lower.includes("adults only"),
       cat_friendly: !lower.includes("only cat"),
-      dog_friendly: lower.includes("dog-friendly") || lower.includes("with dogs"),
+      dog_friendly:
+        lower.includes("dog-friendly") || lower.includes("with dogs"),
       indoor_only: true,
       tlc_level: isFiv ? "special_needs" : isShy ? "extra_patience" : "standard",
       fiv_positive: isFiv || undefined,
       bonded_pair: lower.includes("bonded") || undefined,
+      tldr_summary: {
+        vibe: isShy
+          ? "Shy at first; needs time to settle in"
+          : "Described as affectionate in the shelter listing",
+        ideal_home: indoor
+          ? "Indoor-only home"
+          : "Calm Greater Sydney home",
+        care_notes: isFiv
+          ? "FIV+ (indoor-only management)"
+          : "Standard shelter vet work",
+      },
     },
   };
 }
@@ -86,13 +127,13 @@ export async function normaliseBioWithGemini(
   try {
     const response = await ai.models.generateContent({
       model: "gemini-3.5-flash-lite",
-      contents: `Normalise this Sydney cat adoption bio for "${name}" into structured traits.\n\nBio:\n${bioRaw}`,
+      contents: `Normalise this Sydney cat adoption bio for "${name}" into structured traits and a grounded 3-bullet TL;DR.\n\nBio:\n${bioRaw}`,
       config: {
         systemInstruction:
-          "You are an editorial cat adoption curator for PurrSync Sydney. Extract accurate, honest traits from the rescue bio. Never invent medical claims.",
+          "Summarise only facts explicitly stated in the rescue bio in Australian English across 3 crisp bullets (Vibe, Ideal home, Care notes). Do not invent traits, exaggerate, or add marketing fluff.",
         responseMimeType: "application/json",
         responseSchema: BIO_SCHEMA,
-        temperature: 0.2,
+        temperature: 0.1,
       },
     });
 
@@ -111,10 +152,14 @@ export async function normaliseBioWithGemini(
         dog_friendly: Boolean(parsed.dog_friendly),
         indoor_only: Boolean(parsed.indoor_only),
         tlc_level: parsed.tlc_level,
+        tldr_summary: parsed.tldr_summary,
       },
     };
   } catch (err) {
-    console.warn(`[gemini] Fallback used for ${name}:`, err instanceof Error ? err.message : err);
+    console.warn(
+      `[gemini] Fallback used for ${name}:`,
+      err instanceof Error ? err.message : err
+    );
     return heuristicFallback(bioRaw);
   }
 }
