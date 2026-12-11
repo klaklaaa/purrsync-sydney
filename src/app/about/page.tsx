@@ -2,20 +2,20 @@ import Link from "next/link";
 
 const PILLARS = [
   {
-    title: "One Calm Sanctuary",
-    desc: "Instead of juggling ten browser tabs across RSPCA NSW, Cat Protection Society, council pounds, PetRescue, and local rescues, everything lives in one quiet, editorial directory.",
+    title: "Every corner of Sydney, one cup of tea",
+    desc: "We gather adoptable cats from RSPCA NSW, Cat Protection Society of NSW, Animal Welfare League NSW, local council shelters, PetRescue, and carefully screened community rehomes—all in one place.",
   },
   {
-    title: "Lifestyle-First Matching",
-    desc: "Our optional 5-question Matchmaker looks at daily energy, household dynamics, apartment vs. catio setups, and TLC comfort—ranking cats transparently without pushy popups.",
+    title: "Freshness you can trust",
+    desc: "Nobody likes falling in love with a cat who went home three weeks ago. Every listing shows when it was last verified, and clicking Apply sends you straight to the shelter or carer's official page—no middlemen, no extra fees, and zero disruption to how rescues screen their adopters.",
   },
   {
-    title: "Just-In-Time Verification",
-    desc: "Nothing hurts like falling in love with a cat only to hit a 404 or 'Adopted' banner. PurrSync checks the source listing live before sending you to apply.",
+    title: "Vibe-matched, not just breed-filtered",
+    desc: "Whether you're after a velcro shadow who supervises your morning coffee or an independent loaf who respects your personal space, our 45-second Matchmaker Quiz pairs your household rhythm with cats who actually suit it.",
   },
   {
-    title: "Direct Shelter Attribution",
-    desc: "Zero middleman forms and zero markups. Every cat links straight back to the rescue or screened community rehome caring for them.",
+    title: "Safety first for community rehomes",
+    desc: "Private rehoming listings are strictly capped at $400 AUD, screened to exclude commercial breeders, and checked for NSW microchip and vet-work details so every cat lands on their feet.",
   },
 ];
 
@@ -77,42 +77,32 @@ export default function AboutPage() {
             Adopted, not overwhelmed.
           </h1>
           <p className="text-base sm:text-lg text-slatewarm leading-relaxed max-w-2xl">
-            Finding a feline roommate in Greater Sydney shouldn&apos;t feel like
-            a second full-time job. PurrSync brings together adoptable cats from
-            local shelters, rescue groups, and screened community rehomes into
-            one calm, honest space.
+            {
+              "Looking for a feline roommate in Sydney shouldn't feel like managing twelve open browser tabs at 11 pm. Between major shelters, local council pounds, foster networks, and community rehoming boards, wonderful cats across Greater Sydney are scattered across corners of the internet that rarely talk to each other. We built PurrSync Sydney to bring them into one calm, sunlit room."
+            }
           </p>
         </section>
 
         {/* Personal Story */}
         <section className="bg-surface border border-almond rounded-3xl p-6 sm:p-9 space-y-4">
-          <span className="text-[11px] font-semibold uppercase tracking-widest text-sage block">
-            Why We Built This
-          </span>
           <h2 className="font-serif text-2xl font-medium text-espresso">
-            From Bullet &amp; Ringo to Sydney&apos;s adoption tabs
+            {"How it all started (and why it's personal)"}
           </h2>
           <div className="space-y-4 text-sm sm:text-base text-slatewarm leading-relaxed">
             <p>
-              Back home, life revolved around two very different feline bosses:{" "}
-              <strong className="text-espresso font-medium">Bullet</strong>, a
-              golden tabby American Shorthair with opinions about everything,
-              and <strong className="text-espresso font-medium">Ringo</strong>,
-              a Siamese snuggle big boi who is now happily looked after by Mum
-              in their dedicated human-servant era.
+              {
+                "I've always been a cat person. My journey started with a golden tabby American Shorthair named Bullet. During the pandemic, we welcomed a Siamese snuggle big boi and named him Ringo (yes, after the Beatle). Life brought big challenges—Bullet passed away from old age, and I had to migrate to Sydney, leaving Ringo behind (who barely knows me now because my mum spoiled him so much and is officially his dedicated human servant)."
+              }
             </p>
             <p>
-              After migrating to Sydney and settling into a new apartment, the
-              itch to welcome a cat back into daily life returned—followed
-              immediately by hours spent hopping between shelter websites,
-              council pound PDFs, PetRescue filters, and outdated listings just
-              to read bios and figure out who suited an indoor Sydney home.
+              {
+                "In my free time—whenever I feel like I need a new overlord to look after—I'd casually browse adoptable cats and find myself jumping between tabs, filtering by cats only, filtering by location, and spending hours reading every single cat's bio. That got me thinking: what if all the cats within reach were in one place? What if that gave these little snuggle bugs a faster, better chance of getting adopted? And what if we could match these kings and queens to their new servants just by asking a few simple questions?"
+              }
             </p>
             <p>
-              PurrSync Sydney was built to replace that tab-overload with a
-              kinder way to match feline kings and queens to their new servants
-              through a few simple, honest questions—so more rescue cats find
-              their right-fit homes faster.
+              {
+                "These cats have already been through a lot. Making it easier for the right humans to find them—and for the right cats to land in a home that truly fits—helps both sides."
+              }
             </p>
           </div>
         </section>
@@ -120,7 +110,7 @@ export default function AboutPage() {
         {/* Four Pillars */}
         <section className="space-y-5">
           <h2 className="font-serif text-2xl font-medium text-espresso">
-            How PurrSync works
+            How we do things differently
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {PILLARS.map((pillar) => (
@@ -142,14 +132,9 @@ export default function AboutPage() {
         {/* Closing Note & Disclaimer */}
         <section className="bg-amberwarm-light/80 border border-amberwarm-border rounded-3xl p-6 sm:p-8">
           <p className="text-sm text-espresso leading-relaxed">
-            <strong>A quiet note for rescue teams &amp; adopters:</strong>{" "}
-            PurrSync Sydney is a non-commercial discovery layer built to send
-            well-matched, ready-to-adopt Sydneysiders straight to your existing
-            application forms. Details are gathered automatically from shelter
-            sources and can sometimes have errors, so please double-check
-            everything on the official shelter listing. Want your shelter or
-            council pound featured, or need a listing updated? Reach out
-            anytime.
+            {
+              "A quiet note for rescue teams & adopters: PurrSync Sydney is a non-commercial discovery layer built to send well-matched, ready-to-adopt Sydneysiders straight to your existing application forms. Details are gathered automatically from shelter sources and can sometimes have errors, so please double-check everything on the official shelter listing. Want your shelter or council pound featured, or need a listing updated? Reach out anytime."
+            }
           </p>
           <div className="mt-5">
             <Link
@@ -172,7 +157,10 @@ export default function AboutPage() {
             · Unified cat adoption discovery for Greater Sydney.
           </div>
           <div className="flex flex-wrap items-center gap-4">
-            <Link href="/" className="hover:text-espresso underline-offset-4 hover:underline">
+            <Link
+              href="/"
+              className="hover:text-espresso underline-offset-4 hover:underline"
+            >
               Directory
             </Link>
             <span>·</span>
