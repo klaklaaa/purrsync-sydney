@@ -261,7 +261,7 @@ export function CatDetailDrawer({
 
           <div>
             <h3 className="font-serif text-base font-medium text-espresso mb-2.5">
-              AI-Extracted Home Checklist
+              What this cat needs at home
             </h3>
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {cat.goodToKnow.map((item) => (
@@ -312,7 +312,7 @@ export function CatDetailDrawer({
             <span>
               {isGumtree
                 ? "External Gumtree rehome listing (capped ≤$400 AUD)"
-                : "Direct link to shelter's official application"}
+                : ""}
             </span>
             <button
               type="button"

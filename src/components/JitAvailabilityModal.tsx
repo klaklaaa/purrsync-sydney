@@ -171,9 +171,8 @@ export function JitAvailabilityModal({
                 {cat.name} is confirmed available
               </h3>
               <p className="text-xs text-slatewarm mt-1 leading-relaxed">
-                In production, you are routed directly to{" "}
-                <strong>{cat.shelter}</strong> with zero third-party middleman
-                forms.
+                Takes you straight to <strong>{cat.shelter}</strong> without any
+                extra third-party forms.
               </p>
             </div>
             {isGumtree && (

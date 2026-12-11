@@ -439,8 +439,9 @@ export function PurrSyncDirectory({ initialCats }: { initialCats: UiCat[] }) {
               Adoptable cats across Greater Sydney
             </h1>
             <p className="text-sm text-slatewarm mt-1">
-              Unified from RSPCA NSW, Cat Protection Society, AWL NSW, local
-              council pounds, PetRescue &amp; screened community rehomes.
+              Every eligible meow in Greater Sydney, gathered from RSPCA NSW, Cat
+              Protection Society, AWL NSW, council pounds, PetRescue and vetted
+              community rehomes.
             </p>
           </div>
           <div className="inline-flex items-center gap-2 text-xs text-sage bg-sage-light/70 border border-sage-border px-3 py-1.5 rounded-full self-start md:self-auto tabular-nums">
@@ -800,7 +801,7 @@ export function PurrSyncDirectory({ initialCats }: { initialCats: UiCat[] }) {
             <span className="font-serif text-sm font-medium text-espresso">
               PurrSync Sydney
             </span>{" "}
-            · Unified cat adoption discovery for Greater Sydney.
+            · Helping Greater Sydney humans meet their future feline overlords.
           </div>
           <div className="flex flex-wrap items-center gap-4">
             <Link
@@ -810,11 +811,11 @@ export function PurrSyncDirectory({ initialCats }: { initialCats: UiCat[] }) {
               About
             </Link>
             <span>·</span>
-            <span>Direct shelter attribution</span>
+            <span>Direct to shelters, no fees</span>
             <span>·</span>
-            <span>Community rehomes capped at &le;$400 AUD</span>
+            <span>Community rehomes up to $400 AUD</span>
             <span>·</span>
-            <span>Just-in-time availability checks</span>
+            <span>Live availability checks</span>
           </div>
         </div>
       </footer>
