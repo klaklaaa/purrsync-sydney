@@ -661,42 +661,6 @@ export function PurrSyncDirectory({ initialCats }: { initialCats: UiCat[] }) {
               </select>
             </div>
 
-            {/* Community Rehomes (via Gumtree, <=$400) Toggle Pill */}
-            <button
-              type="button"
-              aria-pressed={includeGumtree}
-              onClick={() => {
-                const next = !includeGumtree;
-                setIncludeGumtree(next);
-                showToast(
-                  next
-                    ? "Showing Community Rehomes (via Gumtree, ≤$400)"
-                    : "Showing Accredited Shelters & Rescues only"
-                );
-              }}
-              className={`inline-flex items-center gap-2 border text-xs font-medium px-3.5 py-1.5 rounded-full transition-colors cursor-pointer tabular-nums ${
-                includeGumtree
-                  ? "bg-amberwarm-light border-amberwarm-border text-espresso"
-                  : "bg-surface border-almond text-slatewarm"
-              }`}
-            >
-              <span
-                className={`w-7 h-4 rounded-full relative inline-flex items-center transition-colors shrink-0 ${
-                  includeGumtree ? "bg-amberwarm" : "bg-almond"
-                }`}
-              >
-                <span
-                  className={`w-3 h-3 rounded-full bg-white transform transition-transform ${
-                    includeGumtree ? "translate-x-3.5" : "translate-x-0.5"
-                  }`}
-                />
-              </span>
-              <span>Community Rehomes (via Gumtree, &le;$400)</span>
-              <span className="text-[11px] font-semibold bg-surface/90 text-amberwarm px-1.5 py-0.2 rounded-full border border-amberwarm-border">
-                {totalGumtreeCount}
-              </span>
-            </button>
-
             {/* Reset Button */}
             {activeFilterChips.length > 0 && (
               <button

@@ -122,7 +122,7 @@ export function CatDetailDrawer({
             <div className="flex flex-wrap items-center gap-2 mb-2">
               {isGumtree ? (
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amberwarm bg-amberwarm-light border border-amberwarm-border px-2.5 py-0.5 rounded-full">
-                  Community Rehome · via Gumtree
+                  Community Rehome
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sage bg-sage-light border border-sage-border px-2.5 py-0.5 rounded-full">
@@ -291,7 +291,7 @@ export function CatDetailDrawer({
           >
             <span>
               {isGumtree
-                ? "View Gumtree Listing & Message Owner"
+                ? "View Community Listing & Message Owner"
                 : `Apply at ${cat.shelter}`}
             </span>
             <svg
@@ -311,7 +311,7 @@ export function CatDetailDrawer({
           <div className="flex items-center justify-between text-[11px] text-slatewarm px-1">
             <span>
               {isGumtree
-                ? "External Gumtree rehome listing (capped ≤$400 AUD)"
+                ? "External community rehome listing (capped ≤$400 AUD)"
                 : ""}
             </span>
             <button

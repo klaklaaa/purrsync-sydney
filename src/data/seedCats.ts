@@ -116,7 +116,7 @@ export const PROTOTYPE_CATS: UiCat[] = [
     region: "inner-west",
     distanceKm: 3,
     sourceType: "gumtree",
-    shelter: "Community Rehome · via Gumtree",
+    shelter: "Community Rehome",
     rehomeContext: "Owner moving overseas",
     verifiedMinsAgo: 19,
     feeCategory: "150to250",
@@ -206,7 +206,7 @@ export const PROTOTYPE_CATS: UiCat[] = [
     region: "western",
     distanceKm: 19,
     sourceType: "gumtree",
-    shelter: "Community Rehome · via Gumtree",
+    shelter: "Community Rehome",
     rehomeContext: "Independent foster carer rehoming rescued stray",
     verifiedMinsAgo: 26,
     feeCategory: "250plus",
@@ -296,7 +296,7 @@ export const PROTOTYPE_CATS: UiCat[] = [
     region: "south-west",
     distanceKm: 24,
     sourceType: "gumtree",
-    shelter: "Community Rehome · via Gumtree",
+    shelter: "Community Rehome",
     rehomeContext: "Owner rehoming due to severe family allergy",
     verifiedMinsAgo: 14,
     feeCategory: "waived",
@@ -659,7 +659,7 @@ export function mapSupabaseCatToUiCat(row: Cat): UiCat {
       : row.source_platform === "rspcansw"
         ? "RSPCA NSW"
         : row.source_platform === "gumtree"
-          ? "Community Rehome · via Gumtree"
+          ? "Community Rehome"
           : "PetRescue NSW";
 
   const uiEnergy: UiEnergy =

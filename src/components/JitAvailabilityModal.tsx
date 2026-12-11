@@ -68,7 +68,7 @@ export function JitAvailabilityModal({
   if (!cat) return null;
 
   const isGumtree = cat.sourceType === "gumtree";
-  const sourceActionLabel = isGumtree ? "Gumtree rehome listing" : cat.shelter;
+  const sourceActionLabel = isGumtree ? "community rehome listing" : cat.shelter;
   const alternatives = allCats
     .filter((c) => c.id !== cat.id && c.jitStatus === "available")
     .slice(0, 3);
@@ -191,7 +191,7 @@ export function JitAvailabilityModal({
                 className="w-full bg-terracotta hover:bg-terracotta-dark text-white text-xs sm:text-sm font-medium py-3 px-4 rounded-full transition-colors inline-flex items-center justify-center gap-1.5"
               >
                 <span>
-                  Continue to {isGumtree ? "Gumtree Listing" : cat.shelter}
+                  Continue to {isGumtree ? "Community Listing" : cat.shelter}
                 </span>
                 <span>&#8599;</span>
               </a>
