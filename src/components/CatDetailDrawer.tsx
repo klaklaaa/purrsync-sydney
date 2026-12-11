@@ -279,6 +279,11 @@ export function CatDetailDrawer({
 
         {/* Drawer Bottom CTA */}
         <div className="p-5 bg-surface border-t border-almond shrink-0 space-y-2.5">
+          <p className="text-[11px] text-slatewarm leading-snug px-1">
+            Details are gathered automatically from shelter sources and can
+            sometimes have errors—please double-check everything on the official
+            shelter listing.
+          </p>
           <button
             type="button"
             onClick={() => onApply(cat.id)}

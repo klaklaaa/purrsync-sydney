@@ -90,57 +90,68 @@ export function ShortlistDrawer({
               <p className="font-serif text-lg font-medium text-espresso mb-1">
                 No saved cats yet
               </p>
-              <p className="text-xs text-slatewarm">
-                Tap the heart icon on any cat card to shortlist them here.
+              <p className="text-xs text-slatewarm leading-relaxed">
+                Tap the heart icon on any cat card to build a shortlist. Saved
+                cats are stored right in this browser—no account needed.
               </p>
             </div>
           ) : (
-            savedCats.map((cat) => (
-              <div
-                key={cat.id}
-                className="bg-surface border border-almond rounded-2xl p-3 flex items-center gap-3.5"
-              >
-                <CatImage
-                  src={cat.imageUrl}
-                  alt={cat.name}
-                  onClick={() => {
-                    handleClose();
-                    setTimeout(() => onSelectCat(cat.id), 270);
-                  }}
-                  className="w-16 h-16 rounded-xl object-cover shrink-0 bg-sand cursor-pointer"
-                />
-                <div
-                  onClick={() => {
-                    handleClose();
-                    setTimeout(() => onSelectCat(cat.id), 270);
-                  }}
-                  className="flex-1 min-w-0 cursor-pointer"
-                >
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h3 className="font-serif text-base font-medium text-espresso truncate">
-                      {cat.name}
-                    </h3>
-                    <span className="text-xs font-semibold text-espresso tabular-nums">
-                      {cat.feeDisplay}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slatewarm truncate">
-                    {cat.suburb} · {cat.shelter}
-                  </p>
-                  <p className="text-[11px] text-sage mt-1 tabular-nums">
-                    Verified {cat.verifiedMinsAgo}m ago
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onRemoveCat(cat.id)}
-                  aria-label={`Remove ${cat.name}`}
-                  className="p-2 text-slatewarm hover:text-terracotta rounded-full hover:bg-sand transition-colors cursor-pointer"
-                >
-                  &times;
-                </button>
+            <>
+              <div className="bg-sand/70 border border-almond rounded-2xl px-4 py-3 text-xs text-slatewarm leading-relaxed">
+                <span className="font-semibold text-espresso block mb-0.5">
+                  Saved on this device only
+                </span>
+                Your shortlisted cats stay right here if you close this tab or
+                refresh, though they won&apos;t carry over to another phone,
+                computer, or private browsing window.
               </div>
-            ))
+              {savedCats.map((cat) => (
+                <div
+                  key={cat.id}
+                  className="bg-surface border border-almond rounded-2xl p-3 flex items-center gap-3.5"
+                >
+                  <CatImage
+                    src={cat.imageUrl}
+                    alt={cat.name}
+                    onClick={() => {
+                      handleClose();
+                      setTimeout(() => onSelectCat(cat.id), 270);
+                    }}
+                    className="w-16 h-16 rounded-xl object-cover shrink-0 bg-sand cursor-pointer"
+                  />
+                  <div
+                    onClick={() => {
+                      handleClose();
+                      setTimeout(() => onSelectCat(cat.id), 270);
+                    }}
+                    className="flex-1 min-w-0 cursor-pointer"
+                  >
+                    <div className="flex items-baseline justify-between gap-2">
+                      <h3 className="font-serif text-base font-medium text-espresso truncate">
+                        {cat.name}
+                      </h3>
+                      <span className="text-xs font-semibold text-espresso tabular-nums">
+                        {cat.feeDisplay}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slatewarm truncate">
+                      {cat.suburb} · {cat.shelter}
+                    </p>
+                    <p className="text-[11px] text-sage mt-1 tabular-nums">
+                      Verified {cat.verifiedMinsAgo}m ago
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onRemoveCat(cat.id)}
+                    aria-label={`Remove ${cat.name}`}
+                    className="p-2 text-slatewarm hover:text-terracotta rounded-full hover:bg-sand transition-colors cursor-pointer"
+                  >
+                    &times;
+                  </button>
+                </div>
+              ))}
+            </>
           )}
         </div>
       </div>

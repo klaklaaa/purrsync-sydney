@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CatCard } from "@/components/CatCard";
 import { CatDetailDrawer } from "@/components/CatDetailDrawer";
@@ -79,11 +80,35 @@ export default function HomePage() {
   const [care, setCare] = useState<UiCareCategory | "all">("all");
   const [includeGumtree, setIncludeGumtree] = useState<boolean>(true);
 
-  // Shortlist state (matches prototype initial savedIds: { miso: true })
-  const [savedIds, setSavedIds] = useState<Record<string, boolean>>({
-    miso: true,
-  });
+  // Shortlist state persisted in localStorage (starts at 0 when empty)
+  const [savedIds, setSavedIds] = useState<Record<string, boolean>>({});
+  const [shortlistHydrated, setShortlistHydrated] = useState(false);
   const [shortlistOpen, setShortlistOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("purrsync_saved_cats");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          setSavedIds(parsed);
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    } finally {
+      setShortlistHydrated(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!shortlistHydrated) return;
+    try {
+      localStorage.setItem("purrsync_saved_cats", JSON.stringify(savedIds));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [savedIds, shortlistHydrated]);
 
   // Detail drawer & JIT modal state
   const [activeDrawerCatId, setActiveDrawerCatId] = useState<string | null>(
@@ -364,6 +389,12 @@ export default function HomePage() {
 
           {/* Right Actions */}
           <div className="flex items-center gap-2">
+            <Link
+              href="/about"
+              className="hidden sm:inline-flex items-center text-xs sm:text-sm font-medium text-slatewarm hover:text-espresso px-3 py-2 rounded-full hover:bg-sand transition-colors"
+            >
+              About
+            </Link>
             <button
               type="button"
               onClick={() => openQuizAtStep(0)}
@@ -787,6 +818,13 @@ export default function HomePage() {
             · Unified cat adoption discovery for Greater Sydney.
           </div>
           <div className="flex flex-wrap items-center gap-4">
+            <Link
+              href="/about"
+              className="font-medium text-espresso hover:text-terracotta transition-colors"
+            >
+              About
+            </Link>
+            <span>·</span>
             <span>Direct shelter attribution</span>
             <span>·</span>
             <span>Community rehomes capped at &le;$400 AUD</span>
