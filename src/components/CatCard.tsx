@@ -178,13 +178,6 @@ export function CatCard({
             </div>
           )}
         </div>
-
-        <div className="mt-4 pt-3 border-t border-almond/70 flex items-center justify-between text-[11px] text-slatewarm tabular-nums">
-          <span>Synced {cat.verifiedMinsAgo}m ago</span>
-          <span className="font-medium text-espresso group-hover:text-terracotta transition-colors">
-            View profile &rarr;
-          </span>
-        </div>
       </div>
     </article>
   );
