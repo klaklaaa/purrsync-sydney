@@ -17,13 +17,15 @@ export function JitAvailabilityModal({
   onClose,
   onSelectAlternative,
 }: JitAvailabilityModalProps) {
-  const [phase, setPhase] = useState<"checking" | "available" | "unavailable">(
-    "checking"
-  );
+  const [phase, setPhase] = useState<
+    "checking" | "available" | "unavailable" | "error"
+  >("checking");
 
   useEffect(() => {
     if (!cat) return;
     let cancelled = false;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 6000);
     setPhase("checking");
 
     const runCheck = async () => {
@@ -45,9 +47,14 @@ export function JitAvailabilityModal({
               catId: cat.dbId,
               canonicalUrl: cat.applyUrl,
             }),
+            signal: controller.signal,
           }),
           minDelay,
         ]);
+
+        if (!res.ok) {
+          throw new Error("Verification request failed");
+        }
 
         const data = (await res.json()) as VerifyListingResponse;
         if (!cancelled) {
@@ -55,13 +62,17 @@ export function JitAvailabilityModal({
         }
       } catch {
         await minDelay;
-        if (!cancelled) setPhase("available");
+        if (!cancelled) setPhase("error");
+      } finally {
+        clearTimeout(timeoutId);
       }
     };
 
     runCheck();
     return () => {
       cancelled = true;
+      clearTimeout(timeoutId);
+      controller.abort();
     };
   }, [cat]);
 
@@ -201,6 +212,56 @@ export function JitAvailabilityModal({
                 className="text-xs text-slatewarm hover:text-espresso py-1.5 cursor-pointer"
               >
                 Stay on PurrSync
+              </button>
+            </div>
+          </div>
+        )}
+
+        {phase === "error" && (
+          <div className="space-y-4 text-center">
+            <div className="w-11 h-11 rounded-full bg-sand text-slatewarm flex items-center justify-center mx-auto">
+              <svg
+                className="w-5 h-5"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
+                  clipRule="evenodd"
+                />
+              </svg>
+            </div>
+            <div>
+              <h3 className="font-serif text-xl font-medium text-espresso">
+                Couldn’t check live status
+              </h3>
+              <p className="text-xs text-slatewarm mt-1 leading-relaxed">
+                We couldn’t confirm {cat.name}’s live status in time.
+              </p>
+              <p className="text-xs text-slatewarm mt-2 leading-relaxed">
+                Your saved shortlist stays safe. You can still open the rescue’s
+                listing directly, or keep browsing.
+              </p>
+            </div>
+            <div className="flex flex-col gap-2 pt-1">
+              <a
+                href={cat.applyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={onClose}
+                className="w-full bg-terracotta hover:bg-terracotta-dark text-white text-xs sm:text-sm font-medium py-3 px-4 rounded-full transition-colors inline-flex items-center justify-center gap-1.5"
+              >
+                <span>Open rescue listing</span>
+                <span>&#8599;</span>
+              </a>
+              <button
+                type="button"
+                onClick={onClose}
+                className="text-xs text-slatewarm hover:text-espresso py-1.5 cursor-pointer"
+              >
+                Back to browsing
               </button>
             </div>
           </div>
