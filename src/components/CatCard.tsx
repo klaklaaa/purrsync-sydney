@@ -44,10 +44,7 @@ export function CatCard({
               <span>{cat.archetype}</span>
             </div>
           ) : (
-            <div className="inline-flex items-center gap-1.5 bg-surface/95 backdrop-blur-sm border border-almond text-espresso text-[11px] font-medium px-2.5 py-1 rounded-full tabular-nums">
-              <span className="w-1.5 h-1.5 rounded-full bg-sage live-dot" />
-              <span>Verified {cat.verifiedMinsAgo}m ago</span>
-            </div>
+            <div />
           )}
 
           <button

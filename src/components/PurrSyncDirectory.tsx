@@ -68,7 +68,13 @@ const LIVING_NAMES: Record<UiLivingValue, string> = {
   catio: "Secure catio",
 };
 
-export function PurrSyncDirectory({ initialCats }: { initialCats: UiCat[] }) {
+export function PurrSyncDirectory({
+  initialCats,
+  freshnessLabel = "Last check unavailable",
+}: {
+  initialCats: UiCat[];
+  freshnessLabel?: string;
+}) {
   const [cats] = useState<UiCat[]>(initialCats);
 
   // Discrete filter state
@@ -446,7 +452,11 @@ export function PurrSyncDirectory({ initialCats }: { initialCats: UiCat[] }) {
           </div>
           <div className="inline-flex items-center gap-2 text-xs text-sage bg-sage-light/70 border border-sage-border px-3 py-1.5 rounded-full self-start md:self-auto tabular-nums">
             <span className="w-2 h-2 rounded-full bg-sage live-dot" />
-            <span>All Sydney feeds synced · 14m ago</span>
+            <span>
+              {freshnessLabel === "Last check unavailable"
+                ? "Last check unavailable"
+                : `All Sydney feeds synced · ${freshnessLabel}`}
+            </span>
           </div>
         </div>
 

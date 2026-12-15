@@ -711,13 +711,10 @@ export function mapSupabaseCatToUiCat(row: Cat): UiCat {
 
   const minsSinceVerified = row.last_verified_at
     ? Math.max(
-        5,
-        Math.min(
-          59,
-          Math.round((Date.now() - new Date(row.last_verified_at).getTime()) / 60000)
-        )
+        0,
+        Math.round((Date.now() - new Date(row.last_verified_at).getTime()) / 60000)
       )
-    : 18;
+    : 0;
 
   return {
     id: row.source_listing_id || row.id,

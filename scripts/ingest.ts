@@ -171,9 +171,49 @@ async function runIngest() {
         `[ingest] Fetched ${fetchedCount} listings from ${adapter.platform}`
       );
 
+      // Load existing rows for this platform so unchanged bios skip Gemini
+      const { data: existingRows } = await supabase
+        .from("cats")
+        .select("source_listing_id, bio_raw, archetype, quirk, traits_json")
+        .eq("source_platform", adapter.platform);
+
+      const existingMap = new Map<
+        string,
+        {
+          bio_raw: string;
+          archetype: string;
+          quirk: string;
+          traits_json: Record<string, unknown>;
+        }
+      >();
+      for (const row of existingRows || []) {
+        existingMap.set(row.source_listing_id, {
+          bio_raw: row.bio_raw,
+          archetype: row.archetype,
+          quirk: row.quirk,
+          traits_json: (row.traits_json || {}) as Record<string, unknown>,
+        });
+      }
+
       for (const raw of rawListings) {
         try {
-          const normalised = await normaliseBioWithGemini(raw.name, raw.bio_raw);
+          const existing = existingMap.get(raw.source_listing_id);
+          const hasUnchangedBio =
+            existing &&
+            existing.bio_raw === raw.bio_raw &&
+            Boolean(existing.traits_json?.tldr_summary);
+
+          const normalised = hasUnchangedBio
+            ? {
+                archetype: existing.archetype,
+                quirk: existing.quirk,
+                traits: existing.traits_json,
+              }
+            : await normaliseBioWithGemini(raw.name, raw.bio_raw);
+
+          if (hasUnchangedBio) {
+            console.log(`[ingest] Reused cached summary for ${raw.name}`);
+          }
 
           const { error } = await supabase.from("cats").upsert(
             {
