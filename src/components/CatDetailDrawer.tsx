@@ -284,17 +284,21 @@ export function CatDetailDrawer({
             <h3 className="font-serif text-base font-medium text-espresso mb-2.5">
               What this cat needs at home
             </h3>
-            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {cat.goodToKnow.map((item) => (
-                <li
-                  key={item}
-                  className="bg-surface border border-almond rounded-xl px-3.5 py-2.5 text-xs text-espresso flex items-center gap-2"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-sage shrink-0" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
+            {cat.goodToKnow && cat.goodToKnow.length > 0 ? (
+              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {cat.goodToKnow.map((item) => (
+                  <li
+                    key={item}
+                    className="bg-surface border border-almond rounded-xl px-3.5 py-2.5 text-xs text-espresso flex items-center gap-2"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-sage shrink-0" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-slatewarm">No available data</p>
+            )}
           </div>
         </div>
 

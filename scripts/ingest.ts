@@ -127,6 +127,94 @@ async function backfillTldr() {
   console.log(`[backfill] Done: updated=${updated}, skipped=${skipped}`);
 }
 
+async function renormaliseTraits() {
+  const supabase = getSupabaseAdminClient();
+  if (!supabase) {
+    console.error(
+      "[renormalise] Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SECRET_KEY. Exiting."
+    );
+    process.exit(1);
+  }
+
+  const { data: rows, error } = await supabase
+    .from("cats")
+    .select("id, name, bio_raw, archetype, quirk, traits_json")
+    .order("name");
+
+  if (error || !rows) {
+    console.error("[renormalise] Failed to fetch cats:", error?.message);
+    process.exit(1);
+  }
+
+  let updated = 0;
+
+  for (const row of rows) {
+    const existingTraits = (row.traits_json || {}) as Record<string, unknown>;
+    const normalised = await normaliseBioWithGemini(row.name, row.bio_raw);
+
+    // Preserve existing grounded tldr_summary / archetype / quirk if Gemini fell back due to rate limiting
+    const usedHeuristicFallback =
+      normalised.quirk === "Listed for adoption in Greater Sydney.";
+    const existingTldr = existingTraits.tldr_summary as
+      | { vibe?: string; ideal_home?: string; care_notes?: string }
+      | undefined;
+    const hasGroundedExistingTldr =
+      Boolean(existingTldr?.vibe) &&
+      existingTldr?.vibe !== "Described as affectionate in the shelter listing" &&
+      existingTldr?.vibe !== "Shy at first; needs time to settle in";
+
+    const nextTraits = {
+      ...existingTraits,
+      energy: usedHeuristicFallback && existingTraits.energy
+        ? existingTraits.energy
+        : normalised.traits.energy,
+      vibe: usedHeuristicFallback && existingTraits.vibe
+        ? existingTraits.vibe
+        : normalised.traits.vibe,
+      tlc_level: usedHeuristicFallback && existingTraits.tlc_level
+        ? existingTraits.tlc_level
+        : normalised.traits.tlc_level,
+      kid_friendly: normalised.traits.kid_friendly,
+      cat_friendly: normalised.traits.cat_friendly,
+      dog_friendly: normalised.traits.dog_friendly,
+      indoor_only: normalised.traits.indoor_only,
+      fiv_positive: normalised.traits.fiv_positive,
+      bonded_pair: normalised.traits.bonded_pair,
+      good_to_know: normalised.traits.good_to_know ?? [],
+      tldr_summary:
+        usedHeuristicFallback && hasGroundedExistingTldr
+          ? existingTldr
+          : normalised.traits.tldr_summary,
+    };
+
+    const { error: upErr } = await supabase
+      .from("cats")
+      .update({
+        archetype:
+          usedHeuristicFallback && row.archetype
+            ? row.archetype
+            : normalised.archetype,
+        quirk:
+          usedHeuristicFallback && row.quirk ? row.quirk : normalised.quirk,
+        traits_json: nextTraits,
+      })
+      .eq("id", row.id);
+
+    if (upErr) {
+      console.warn(`[renormalise] Failed ${row.name}:`, upErr.message);
+    } else {
+      updated++;
+      console.log(
+        `[renormalise] ${row.name}: good_to_know=${JSON.stringify(
+          nextTraits.good_to_know
+        )}`
+      );
+    }
+  }
+
+  console.log(`[renormalise] Done: updated=${updated}/${rows.length}`);
+}
+
 async function runIngest() {
   const args = process.argv.slice(2);
   if (args.includes("--seed")) {
@@ -135,6 +223,10 @@ async function runIngest() {
   }
   if (args.includes("--backfill-tldr")) {
     await backfillTldr();
+    return;
+  }
+  if (args.includes("--renormalise-traits")) {
+    await renormaliseTraits();
     return;
   }
 
@@ -201,7 +293,8 @@ async function runIngest() {
           const hasUnchangedBio =
             existing &&
             existing.bio_raw === raw.bio_raw &&
-            Boolean(existing.traits_json?.tldr_summary);
+            Boolean(existing.traits_json?.tldr_summary) &&
+            Array.isArray(existing.traits_json?.good_to_know);
 
           const normalised = hasUnchangedBio
             ? {

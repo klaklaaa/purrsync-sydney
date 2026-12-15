@@ -702,12 +702,12 @@ export function mapSupabaseCatToUiCat(row: Cat): UiCat {
       row.vaccinated ? "Vaccinated ✓" : "Vaccination due",
     ].join(" · ");
 
-  const goodToKnow = t.good_to_know || [
-    t.indoor_only ? "Strictly indoor home" : "Indoors or secure catio access",
-    t.kid_friendly ? "Friendly with gentle children" : "Best in an adult or teen household",
-    t.cat_friendly ? "Can live with other gentle cats" : "Prefers to be the only cat",
-    t.dog_friendly ? "Socialised with cat-savvy dogs" : "Best in a home without dogs",
-  ];
+  const goodToKnow = Array.isArray(t.good_to_know)
+    ? t.good_to_know.filter(
+        (item): item is string =>
+          typeof item === "string" && item.trim().length > 0
+      )
+    : [];
 
   const minsSinceVerified = row.last_verified_at
     ? Math.max(
