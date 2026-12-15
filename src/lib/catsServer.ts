@@ -10,12 +10,11 @@ interface SyncLogRow {
 }
 
 export function formatSyncFreshness(row: SyncLogRow | null): string {
-  if (!row || row.status === "failed" || row.error_message) {
+  if (!row || row.status !== "completed" || row.error_message || !row.finished_at) {
     return "Last check unavailable";
   }
 
-  const timestamp = row.finished_at || row.started_at;
-  const ms = new Date(timestamp).getTime();
+  const ms = new Date(row.finished_at).getTime();
   if (Number.isNaN(ms)) {
     return "Last check unavailable";
   }
@@ -33,10 +32,28 @@ async function getLatestSyncFreshness(): Promise<string> {
   const admin = getSupabaseAdminClient() || getSupabaseAnonClient();
   if (!admin) return "Last check unavailable";
 
+  // Check if the very latest run failed/errored
+  const { data: latestAny, error: latestErr } = await admin
+    .from("sync_logs")
+    .select("status, error_message")
+    .order("started_at", { ascending: false })
+    .limit(1);
+
+  if (latestErr || !latestAny || latestAny.length === 0) {
+    return "Last check unavailable";
+  }
+
+  if (latestAny[0].status === "failed" || latestAny[0].error_message) {
+    return "Last check unavailable";
+  }
+
+  // Use the most recent completed sync_logs entry ordered by finished_at
   const { data, error } = await admin
     .from("sync_logs")
     .select("status, finished_at, started_at, error_message")
-    .order("started_at", { ascending: false })
+    .eq("status", "completed")
+    .not("finished_at", "is", null)
+    .order("finished_at", { ascending: false })
     .limit(1);
 
   if (error || !data || data.length === 0) {

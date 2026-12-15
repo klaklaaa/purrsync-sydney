@@ -450,12 +450,12 @@ export function PurrSyncDirectory({
               community rehomes.
             </p>
           </div>
-          <div className="inline-flex items-center gap-2 text-xs text-sage bg-sage-light/70 border border-sage-border px-3 py-1.5 rounded-full self-start md:self-auto tabular-nums">
+          <div className="inline-flex items-center gap-2 text-xs text-sage bg-sage-light/70 border border-sage-border px-3 py-1.5 rounded-full self-start md:self-auto tabular-nums whitespace-nowrap shrink-0">
             <span className="w-2 h-2 rounded-full bg-sage live-dot" />
             <span>
               {freshnessLabel === "Last check unavailable"
                 ? "Last check unavailable"
-                : `All Sydney feeds synced · ${freshnessLabel}`}
+                : `Updated ${freshnessLabel}`}
             </span>
           </div>
         </div>
