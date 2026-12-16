@@ -41,12 +41,12 @@ export default function AboutPage() {
             </div>
           </Link>
 
-          <nav className="flex items-center gap-3 shrink-0">
+          <nav className="flex items-center gap-2 shrink-0">
             <Link
               href="/"
-              className="text-xs sm:text-sm font-medium text-slatewarm hover:text-espresso px-3 py-2 min-h-[44px] inline-flex items-center rounded-full hover:bg-sand transition-colors whitespace-nowrap"
+              className="text-xs sm:text-sm font-medium text-slatewarm hover:text-espresso px-2 sm:px-3 py-2 min-h-[44px] inline-flex items-center rounded-full hover:bg-sand transition-colors whitespace-nowrap"
             >
-              &larr; Browse Sydney Cats
+              &larr; Browse Greater Sydney Cats
             </Link>
           </nav>
         </div>
