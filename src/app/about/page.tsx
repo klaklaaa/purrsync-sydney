@@ -4,7 +4,7 @@ import { BrandMark } from "@/components/BrandMark";
 const PILLARS = [
   {
     title: "Every corner of Sydney, one cup of tea",
-    desc: "We gather adoptable cats from RSPCA NSW, Cat Protection Society of NSW, Blacktown Animal Rehoming Centre (BARC), and local Sydney shelters—all in one place.",
+    desc: "We pull adoptable cats from RSPCA NSW, Cat Protection Society of NSW, and Blacktown Animal Rehoming Centre (BARC), and we are working on adding more shelters in so you don't have to play tab-archaeologist.",
   },
   {
     title: "Freshness you can trust",
@@ -53,7 +53,7 @@ export default function AboutPage() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-20 space-y-12">
+      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-16 space-y-9 sm:space-y-10">
         {/* Hero */}
         <section className="space-y-4">
           <span className="inline-block text-[11px] font-semibold uppercase tracking-widest text-terracotta bg-terracotta-light px-3 py-1 rounded-full">
@@ -62,7 +62,7 @@ export default function AboutPage() {
           <h1 className="font-serif text-3xl sm:text-5xl font-medium tracking-tight text-espresso leading-tight">
             Adopted, not overwhelmed.
           </h1>
-          <p className="text-base sm:text-lg text-slatewarm leading-relaxed max-w-2xl">
+          <p className="text-base sm:text-lg text-slatewarm leading-relaxed">
             {
               "Looking for a feline roommate in Sydney shouldn't feel like managing twelve open browser tabs at 11 pm. Between major shelters, local council pounds, foster networks, and community rehoming boards, wonderful cats across Greater Sydney are scattered across corners of the internet that rarely talk to each other. We built PurrSync Sydney to bring them into one calm, sunlit room."
             }
