@@ -19,7 +19,7 @@ const plusJakarta = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   title: "PurrSync Sydney — Greater Sydney Cat Adoption",
   description:
-    "Unified cat adoption discovery across Greater Sydney from RSPCA NSW, Cat Protection Society, AWL NSW, local council pounds, PetRescue & screened community rehomes.",
+    "Unified cat adoption discovery across Greater Sydney from RSPCA NSW, Cat Protection Society of NSW, Blacktown Animal Rehoming Centre (BARC), and local Sydney shelters.",
 };
 
 export default function RootLayout({

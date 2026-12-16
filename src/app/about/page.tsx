@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { BrandMark } from "@/components/BrandMark";
 
 const PILLARS = [
   {
     title: "Every corner of Sydney, one cup of tea",
-    desc: "We gather adoptable cats from RSPCA NSW, Cat Protection Society of NSW, Animal Welfare League NSW, local council shelters, PetRescue, and carefully screened community rehomes—all in one place.",
+    desc: "We gather adoptable cats from RSPCA NSW, Cat Protection Society of NSW, Blacktown Animal Rehoming Centre (BARC), and local Sydney shelters—all in one place.",
   },
   {
     title: "Freshness you can trust",
@@ -14,8 +15,8 @@ const PILLARS = [
     desc: "Whether you're after a velcro shadow who supervises your morning coffee or an independent loaf who respects your personal space, our 45-second Matchmaker Quiz pairs your household rhythm with cats who actually suit it.",
   },
   {
-    title: "Safety first for community rehomes",
-    desc: "Private rehoming listings are strictly capped at $400 AUD, screened to exclude commercial breeders, and checked for NSW microchip and vet-work details so every cat lands on their feet.",
+    title: "Safety first for every adoption",
+    desc: "Listings link directly to accredited NSW shelters and council rehoming centres, with microchip, desexing, and vet-work details surfaced clearly so every cat lands on their feet.",
   },
 ];
 
@@ -27,38 +28,23 @@ export default function AboutPage() {
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
           <Link
             href="/"
-            className="flex items-center gap-2.5 group focus:outline-none text-left"
+            className="flex items-center gap-2.5 group focus:outline-none text-left min-w-0"
           >
-            <div className="w-9 h-9 rounded-xl bg-surface border border-almond flex items-center justify-center text-espresso group-hover:border-terracotta transition-colors">
-              <svg
-                className="w-5 h-5"
-                viewBox="0 0 28 28"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.65"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M6 12.5L7.2 5.5L11.8 9.2C13.2 8.9 14.8 8.9 16.2 9.2L20.8 5.5L22 12.5C22.6 14.2 22.8 16.2 22.2 18C21.1 21.1 17.8 22.5 14 22.5C10.2 22.5 6.9 21.1 5.8 18C5.2 16.2 5.4 14.2 6 12.5Z" />
-                <path d="M12.8 16.3L14 17.3L15.2 16.3" />
-                <path d="M3.5 15.5H7.2M3.8 18.2H7.5M24.5 15.5H20.8M24.2 18.2H20.5" />
-              </svg>
-            </div>
-            <div className="flex items-baseline gap-2">
+            <BrandMark />
+            <div className="flex items-baseline gap-2 min-w-0">
               <span className="font-serif text-xl sm:text-2xl font-medium tracking-tight text-espresso">
                 PurrSync
               </span>
-              <span className="hidden sm:inline-block text-[11px] font-medium uppercase tracking-widest text-slatewarm bg-sand px-2 py-0.5 rounded-full">
+              <span className="inline-block text-[10px] sm:text-[11px] font-medium uppercase tracking-widest text-slatewarm bg-sand px-2 py-0.5 rounded-full shrink-0">
                 Sydney
               </span>
             </div>
           </Link>
 
-          <nav className="flex items-center gap-3">
+          <nav className="flex items-center gap-3 shrink-0">
             <Link
               href="/"
-              className="text-xs sm:text-sm font-medium text-slatewarm hover:text-espresso px-3 py-1.5 rounded-full hover:bg-sand transition-colors"
+              className="text-xs sm:text-sm font-medium text-slatewarm hover:text-espresso px-3 py-2 min-h-[40px] inline-flex items-center rounded-full hover:bg-sand transition-colors whitespace-nowrap"
             >
               &larr; Browse Sydney Cats
             </Link>
