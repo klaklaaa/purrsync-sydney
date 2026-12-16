@@ -306,15 +306,15 @@ export function PurrSyncDirectory({
   return (
     <>
       {/* ==================== TOP BAR ==================== */}
-      <header className="sticky top-0 z-30 bg-cream/95 backdrop-blur-md border-b border-almond">
-        <div className="max-w-7xl mx-auto h-16 px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-3">
+      <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md border-b border-almond">
+        <div className="max-w-7xl mx-auto min-h-[68px] px-3 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-2 sm:gap-3">
           {/* Wordmark */}
           <button
             type="button"
             onClick={resetAllFilters}
-            className="flex items-center gap-2 sm:gap-2.5 group focus:outline-none cursor-pointer text-left min-w-0 shrink-0"
+            className="flex items-center gap-2 sm:gap-2.5 group focus:outline-none cursor-pointer text-left min-w-0 min-h-[44px] shrink-0"
           >
-            <BrandMark />
+            <BrandMark className="w-9 h-9 sm:w-10 sm:h-10" />
             <div className="flex items-baseline gap-1.5 sm:gap-2">
               <span className="font-serif text-lg sm:text-2xl font-medium tracking-tight text-espresso">
                 PurrSync
@@ -325,82 +325,22 @@ export function PurrSyncDirectory({
             </div>
           </button>
 
-          {/* Desktop Location / Radius Selector */}
-          <div className="hidden md:flex flex-1 max-w-sm justify-center">
-            <div className="relative w-full">
-              <label htmlFor="regionSelect" className="sr-only">
-                Greater Sydney Location &amp; Radius
-              </label>
-              <div className="flex items-center bg-surface border border-almond hover:border-slatewarm/50 rounded-full px-3.5 py-2 min-h-[40px] transition-colors">
-                <svg
-                  className="w-3.5 h-3.5 text-terracotta shrink-0 mr-2"
-                  viewBox="0 0 20 20"
-                  fill="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-                <select
-                  id="regionSelect"
-                  value={region}
-                  onChange={(e) =>
-                    setRegion(e.target.value as UiRegionFilter)
-                  }
-                  className="w-full bg-transparent text-sm font-medium text-espresso focus:outline-none cursor-pointer truncate pr-2"
-                >
-                  <option value="all">Greater Sydney · All</option>
-                  <option value="radius15">Within 15 km of CBD</option>
-                  <option value="radius30">Within 30 km of CBD</option>
-                  <option value="inner-west">Inner West</option>
-                  <option value="south-west">South-West Sydney</option>
-                  <option value="north-shore">North Shore &amp; Beaches</option>
-                  <option value="western">Western Sydney</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
           {/* Right Actions */}
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
             <Link
               href="/about"
-              className="inline-flex items-center text-xs sm:text-sm font-medium text-slatewarm hover:text-espresso px-2 sm:px-3 py-2 min-h-[40px] rounded-full hover:bg-sand transition-colors whitespace-nowrap"
+              className="inline-flex items-center text-xs sm:text-sm font-medium text-slatewarm hover:text-espresso px-2 sm:px-3.5 py-2 min-h-[44px] rounded-full hover:bg-sand transition-colors whitespace-nowrap"
             >
               About
             </Link>
-            <button
-              type="button"
-              onClick={() => openQuizAtStep(0)}
-              className="hidden md:inline-flex items-center gap-1.5 bg-terracotta hover:bg-terracotta-dark text-white text-sm font-medium px-3.5 py-2 min-h-[40px] rounded-full transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <svg
-                className="w-3.5 h-3.5"
-                viewBox="0 0 20 20"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                aria-hidden="true"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"
-                />
-              </svg>
-              <span>Matchmaker Quiz</span>
-            </button>
 
             <button
               type="button"
               onClick={() => setShortlistOpen(true)}
-              className="inline-flex items-center gap-1.5 bg-surface hover:bg-sand border border-almond text-espresso text-xs sm:text-sm font-medium px-2.5 sm:px-3.5 py-2 min-h-[40px] rounded-full transition-colors cursor-pointer tabular-nums whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 sm:gap-2 bg-surface hover:bg-sand border border-almond text-espresso text-xs sm:text-sm font-medium px-2.5 sm:px-4 py-2 min-h-[44px] rounded-full transition-colors cursor-pointer tabular-nums whitespace-nowrap"
             >
               <svg
-                className={`w-3.5 h-3.5 ${
+                className={`w-4 h-4 ${
                   savedCount > 0 ? "text-terracotta fill-terracotta" : ""
                 }`}
                 viewBox="0 0 24 24"
@@ -420,16 +360,19 @@ export function PurrSyncDirectory({
           </div>
         </div>
 
-        {/* Mobile Dedicated Location & Matchmaker Bar */}
-        <div className="md:hidden border-t border-almond/70 bg-cream/95">
-          <div className="max-w-7xl mx-auto px-4 py-2.5 flex items-center gap-2.5">
-            <div className="flex-1 min-w-0">
-              <label htmlFor="regionSelectMobile" className="sr-only">
-                Greater Sydney Location &amp; Radius
+        {/* Dedicated Location & Matchmaker Quiz Strip */}
+        <div className="border-t border-almond/80 bg-cream/95">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              <label
+                htmlFor="regionSelect"
+                className="text-[11px] font-semibold uppercase tracking-wider text-slatewarm shrink-0"
+              >
+                Location
               </label>
-              <div className="flex items-center bg-surface border border-almond rounded-full px-3 py-2 min-h-[40px]">
+              <div className="flex-1 sm:flex-initial sm:w-80 min-w-0 flex items-center bg-surface border border-almond hover:border-slatewarm/50 rounded-full px-3.5 py-2 min-h-[44px] transition-colors">
                 <svg
-                  className="w-3.5 h-3.5 text-terracotta shrink-0 mr-2"
+                  className="w-4 h-4 text-terracotta shrink-0 mr-2"
                   viewBox="0 0 20 20"
                   fill="currentColor"
                   aria-hidden="true"
@@ -441,12 +384,12 @@ export function PurrSyncDirectory({
                   />
                 </svg>
                 <select
-                  id="regionSelectMobile"
+                  id="regionSelect"
                   value={region}
                   onChange={(e) =>
                     setRegion(e.target.value as UiRegionFilter)
                   }
-                  className="w-full bg-transparent text-xs font-medium text-espresso focus:outline-none cursor-pointer pr-1"
+                  className="w-full bg-transparent text-sm font-medium text-espresso focus:outline-none cursor-pointer pr-1"
                 >
                   <option value="all">Greater Sydney · All</option>
                   <option value="radius15">Within 15 km of CBD</option>
@@ -462,10 +405,10 @@ export function PurrSyncDirectory({
             <button
               type="button"
               onClick={() => openQuizAtStep(0)}
-              className="shrink-0 inline-flex items-center gap-1.5 bg-terracotta hover:bg-terracotta-dark text-white text-xs font-medium px-3.5 py-2 min-h-[40px] rounded-full transition-colors cursor-pointer whitespace-nowrap"
+              className="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-2 bg-terracotta hover:bg-terracotta-dark text-white text-sm font-medium px-5 py-2.5 min-h-[44px] rounded-full transition-colors cursor-pointer whitespace-nowrap"
             >
               <svg
-                className="w-3.5 h-3.5"
+                className="w-4 h-4"
                 viewBox="0 0 20 20"
                 fill="none"
                 stroke="currentColor"
@@ -478,7 +421,7 @@ export function PurrSyncDirectory({
                   d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"
                 />
               </svg>
-              <span>Matchmaker</span>
+              <span>Matchmaker Quiz</span>
             </button>
           </div>
         </div>

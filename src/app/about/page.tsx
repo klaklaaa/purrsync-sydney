@@ -44,7 +44,7 @@ export default function AboutPage() {
           <nav className="flex items-center gap-3 shrink-0">
             <Link
               href="/"
-              className="text-xs sm:text-sm font-medium text-slatewarm hover:text-espresso px-3 py-2 min-h-[40px] inline-flex items-center rounded-full hover:bg-sand transition-colors whitespace-nowrap"
+              className="text-xs sm:text-sm font-medium text-slatewarm hover:text-espresso px-3 py-2 min-h-[44px] inline-flex items-center rounded-full hover:bg-sand transition-colors whitespace-nowrap"
             >
               &larr; Browse Sydney Cats
             </Link>
