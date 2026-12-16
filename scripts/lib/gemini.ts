@@ -21,22 +21,22 @@ const ONLY_CAT_RE =
 const BONDED_PAIR_RE =
   /\b(bonded pair|must be adopted together|adopted together)\b/i;
 const CAT_FRIENDLY_RE =
-  /\b(company of another [a-z -]*(?:cat|kitty|feline)|live with (?:other|another) [a-z -]*(?:cats?|kitty|feline)|fond of making friends with other felines|making friends with other cats|cat[- ]friendly|good with other cats)\b/i;
+  /\b(company of another [a-z -]*(?:cat|kitty|feline)|live with (?:other|another) [a-z ,\/-]*(?:cats?|kitty|feline)|fond of making friends with other felines|making friends with other cats|cat[- ]friendly|good with other cats)\b/i;
 
 const NO_DOGS_RE =
   /\b(no dogs|without dogs|dog[- ]free|not suited to dogs|not a fan of dogs)\b/i;
 const DOG_FRIENDLY_RE =
-  /\b(dog[- ]friendly|cat[- ]savvy dogs?|good with dogs|socialised with [a-z -]*dogs?|lived with dogs)\b/i;
+  /\b(dog[- ]friendly|cat[- ]savvy dogs?|good with dogs|socialised with [a-z -]*dogs?|lived with dogs|with cats & an outside dog)\b/i;
 
 const CHILD_AGE_CUTOFF_RE =
   /\b(?:no|without)\s+(?:children|kids)\s+under\s+(\d+)\b/i;
 const NO_YOUNG_CHILDREN_RE =
   /\b(?:no|without)\s+(?:other\s+pets\s+(?:or|and)\s+)?young(?:er)?\s+(?:children|kids)\b/i;
 const NO_CHILDREN_RE =
-  /\b(?:no children|without children|no kids|without kids|adults[- ]only|adult[- ]only)\b/i;
+  /\b(?:no children|without children|no kids|without kids|(?:teenage\/)?adults?[- ]only)\b/i;
 const MULTIPLE_ADULTS_RE = /\bmultiple adults\b/i;
 const KID_FRIENDLY_RE =
-  /\b(kid[- ]friendly|good with (?:gentle )?(?:children|kids)|friendly with (?:gentle )?(?:children|kids)|suits? families with (?:children|kids))\b/i;
+  /\b(kid[- ]friendly|good with (?:gentle )?(?:children|kids)|friendly with (?:gentle )?(?:children|kids)|suits? families with (?:children|kids)|suit [a-z ,-]*(?:children|kids))\b/i;
 
 const QUIET_HOUSEHOLD_RE =
   /\b(quiet(?:,\s*calm|,\s*stress[- ]free|\s+low[- ]energy)?\s+(?:forever\s+)?(?:home|household|environment)|calm,\s*stress[- ]free\s+(?:forever\s+)?(?:home|household|environment)|peaceful\s+(?:home|household|environment)|without\s+loud\s+noises)\b/i;

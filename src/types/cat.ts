@@ -5,6 +5,7 @@ export type SourcePlatform =
   | "petrescue"
   | "cpsnsw"
   | "rspcansw"
+  | "barc"
   | "gumtree";
 
 export type SydneyRegion =

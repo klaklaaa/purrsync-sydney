@@ -2,6 +2,7 @@ import { getSupabaseAdminClient } from "../src/lib/supabase";
 import { SEED_CATS } from "../src/data/seedCats";
 import { CpsNswAdapter } from "./adapters/cpsnsw";
 import { RspcaNswAdapter } from "./adapters/rspcansw";
+import { BarcAdapter } from "./adapters/barc";
 import { normaliseBioWithGemini } from "./lib/gemini";
 import type { CatSourceAdapter, RawCatListing } from "./types";
 
@@ -10,6 +11,7 @@ const ADAPTER_TIMEOUT_MS = 90_000;
 const ADAPTERS: CatSourceAdapter[] = [
   new CpsNswAdapter(),
   new RspcaNswAdapter(),
+  new BarcAdapter(),
 ];
 
 async function seedDatabase() {
