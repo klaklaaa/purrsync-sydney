@@ -69,6 +69,26 @@ const LIVING_NAMES: Record<UiLivingValue, string> = {
   catio: "Secure catio",
 };
 
+type SortOption = "recent" | "fee-asc" | "fee-desc" | "name-asc" | "match";
+
+function getNumericFee(feeDisplay: string | null | undefined): number | null {
+  if (!feeDisplay) return null;
+  const trimmed = feeDisplay.trim();
+  if (!trimmed) return null;
+  const dollarMatch = trimmed.match(/\$\s*(\d+(?:\.\d+)?)/);
+  if (dollarMatch) {
+    const n = Number(dollarMatch[1]);
+    return Number.isFinite(n) ? n : null;
+  }
+  if (/^(waived|free)\b/i.test(trimmed)) return 0;
+  const numMatch = trimmed.match(/\b(\d+(?:\.\d+)?)\b/);
+  if (numMatch) {
+    const n = Number(numMatch[1]);
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+}
+
 export function PurrSyncDirectory({
   initialCats,
   freshnessLabel = "Last check unavailable",
@@ -85,6 +105,7 @@ export function PurrSyncDirectory({
   const [fee, setFee] = useState<UiFeeCategory | "all">("all");
   const [care, setCare] = useState<UiCareCategory | "all">("all");
   const [includeGumtree, setIncludeGumtree] = useState<boolean>(true);
+  const [sortBy, setSortBy] = useState<SortOption>("recent");
 
   // Shortlist state persisted in localStorage (starts at 0 when empty)
   const [savedIds, setSavedIds] = useState<Record<string, boolean>>({});
@@ -211,15 +232,41 @@ export function PurrSyncDirectory({
       return true;
     });
 
-    if (quizCompleted) {
-      return [...list].sort(
-        (a, b) =>
+    const effectiveSort: SortOption =
+      sortBy === "match" && !quizCompleted ? "recent" : sortBy;
+
+    return [...list].sort((a, b) => {
+      if (effectiveSort === "match") {
+        return (
           computeMatch(b, quizAnswers).score -
           computeMatch(a, quizAnswers).score
-      );
-    }
+        );
+      }
 
-    return [...list].sort((a, b) => a.verifiedMinsAgo - b.verifiedMinsAgo);
+      if (effectiveSort === "fee-asc" || effectiveSort === "fee-desc") {
+        const feeA = getNumericFee(a.feeDisplay);
+        const feeB = getNumericFee(b.feeDisplay);
+        if (feeA === null && feeB === null) {
+          return a.verifiedMinsAgo - b.verifiedMinsAgo;
+        }
+        if (feeA === null) return 1;
+        if (feeB === null) return -1;
+        if (feeA !== feeB) {
+          return effectiveSort === "fee-asc" ? feeA - feeB : feeB - feeA;
+        }
+        return a.verifiedMinsAgo - b.verifiedMinsAgo;
+      }
+
+      if (effectiveSort === "name-asc") {
+        const cmp = a.name.localeCompare(b.name, "en-AU", {
+          sensitivity: "base",
+        });
+        if (cmp !== 0) return cmp;
+        return a.verifiedMinsAgo - b.verifiedMinsAgo;
+      }
+
+      return a.verifiedMinsAgo - b.verifiedMinsAgo;
+    });
   }, [
     cats,
     includeGumtree,
@@ -228,6 +275,7 @@ export function PurrSyncDirectory({
     coat,
     fee,
     care,
+    sortBy,
     quizCompleted,
     quizAnswers,
   ]);
@@ -556,6 +604,7 @@ export function PurrSyncDirectory({
                   setQuizCompleted(false);
                   setQuizAnswers(createBlankQuizAnswers());
                   setBannerDismissed(false);
+                  setSortBy((prev) => (prev === "match" ? "recent" : prev));
                 }}
                 className="text-xs font-medium text-slatewarm hover:text-espresso cursor-pointer"
               >
@@ -693,8 +742,8 @@ export function PurrSyncDirectory({
             </div>
           )}
 
-          {/* Result Count & Sort Status */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs text-slatewarm pt-1">
+          {/* Result Count & Sort Control */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-slatewarm pt-1">
             <p className="tabular-nums">
               {includeGumtree && gumtreeCount > 0
                 ? `Showing ${filteredCats.length} adoptable cat${
@@ -706,18 +755,32 @@ export function PurrSyncDirectory({
                     filteredCats.length === 1 ? "" : "s"
                   } across Greater Sydney`}
             </p>
-            <p>
-              Sorted by:{" "}
-              {quizCompleted ? (
-                <span className="font-medium text-sage">
-                  Best Matchmaker compatibility
-                </span>
-              ) : (
-                <span className="font-medium text-espresso">
-                  Recently verified
-                </span>
-              )}
-            </p>
+            <div className="inline-flex items-center self-start sm:self-auto bg-surface border border-almond hover:border-slatewarm/50 rounded-full px-3 py-1.5 min-h-[44px] sm:min-h-[36px] transition-colors max-w-full">
+              <label
+                htmlFor="sortSelect"
+                className="text-[11px] font-medium uppercase tracking-wider text-slatewarm mr-2 whitespace-nowrap shrink-0"
+              >
+                Sort by
+              </label>
+              <select
+                id="sortSelect"
+                value={sortBy === "match" && !quizCompleted ? "recent" : sortBy}
+                onChange={(e) => setSortBy(e.target.value as SortOption)}
+                className={`bg-transparent text-xs font-medium focus:outline-none cursor-pointer pr-1 ${
+                  sortBy === "match" && quizCompleted
+                    ? "text-sage"
+                    : "text-espresso"
+                }`}
+              >
+                {quizCompleted && (
+                  <option value="match">Best Matchmaker compatibility</option>
+                )}
+                <option value="recent">Recently verified</option>
+                <option value="fee-asc">Lowest fee first</option>
+                <option value="fee-desc">Highest fee first</option>
+                <option value="name-asc">Name (A–Z)</option>
+              </select>
+            </div>
           </div>
         </section>
 
@@ -823,6 +886,7 @@ export function PurrSyncDirectory({
         onComplete={(answers) => {
           setQuizAnswers(answers);
           setQuizCompleted(true);
+          setSortBy("match");
           setQuizOpen(false);
           showToast("Ranked all Greater Sydney cats for your home");
         }}
