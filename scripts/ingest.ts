@@ -1,17 +1,15 @@
 import { getSupabaseAdminClient } from "../src/lib/supabase";
 import { SEED_CATS } from "../src/data/seedCats";
-import { PetRescueAdapter } from "./adapters/petrescue";
 import { CpsNswAdapter } from "./adapters/cpsnsw";
 import { RspcaNswAdapter } from "./adapters/rspcansw";
-import { GumtreeNswAdapter } from "./adapters/gumtree";
 import { normaliseBioWithGemini } from "./lib/gemini";
-import type { CatSourceAdapter } from "./types";
+import type { CatSourceAdapter, RawCatListing } from "./types";
+
+const ADAPTER_TIMEOUT_MS = 90_000;
 
 const ADAPTERS: CatSourceAdapter[] = [
-  new PetRescueAdapter(),
   new CpsNswAdapter(),
   new RspcaNswAdapter(),
-  new GumtreeNswAdapter(),
 ];
 
 async function seedDatabase() {
@@ -53,7 +51,7 @@ async function seedDatabase() {
         status: cat.status,
         last_verified_at: new Date().toISOString(),
       },
-      { onConflict: "source_platform,source_listing_id" }
+      { onConflict: "source_platform,source_listing_id", ignoreDuplicates: true }
     );
 
     if (error) {
@@ -74,6 +72,29 @@ async function seedDatabase() {
   });
 
   console.log(`[seed] Completed: upserted=${upserted}, skipped=${skipped}`);
+}
+
+async function fetchListingsWithTimeout(
+  adapter: CatSourceAdapter,
+  timeoutMs = ADAPTER_TIMEOUT_MS
+): Promise<RawCatListing[]> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      adapter.fetchListings(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(
+            new Error(
+              `Adapter ${adapter.platform} timed out after ${Math.round(timeoutMs / 1000)}s`
+            )
+          );
+        }, timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 async function backfillTldr() {
@@ -257,7 +278,7 @@ async function runIngest() {
     let skippedCount = 0;
 
     try {
-      const rawListings = await adapter.fetchListings();
+      const rawListings = await fetchListingsWithTimeout(adapter);
       fetchedCount = rawListings.length;
       console.log(
         `[ingest] Fetched ${fetchedCount} listings from ${adapter.platform}`
@@ -389,10 +410,20 @@ async function runIngest() {
   }
 
   if (totalUpserted === 0) {
-    console.log(
-      "\n[ingest] Live adapters returned 0 listings; running initial seed fallback..."
-    );
-    await seedDatabase();
+    const { count, error: countErr } = await supabase
+      .from("cats")
+      .select("id", { count: "exact", head: true });
+
+    if (countErr || (count ?? 0) > 0) {
+      console.warn(
+        `\n[ingest] Live adapters upserted 0 listings; keeping existing catalogue (${count ?? "unknown"} rows) untouched.`
+      );
+    } else {
+      console.log(
+        "\n[ingest] Live adapters returned 0 listings and catalogue is empty; running initial seed..."
+      );
+      await seedDatabase();
+    }
   }
 }
 
