@@ -6,6 +6,7 @@ export type SourcePlatform =
   | "cpsnsw"
   | "rspcansw"
   | "barc"
+  | "campbelltown"
   | "gumtree";
 
 export type SydneyRegion =
@@ -14,6 +15,7 @@ export type SydneyRegion =
   | "North Shore"
   | "Northern Beaches"
   | "Western Sydney"
+  | "South West Sydney"
   | "South Sydney & St George"
   | "Hills District";
 

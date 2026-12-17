@@ -3,6 +3,7 @@ import { SEED_CATS } from "../src/data/seedCats";
 import { CpsNswAdapter } from "./adapters/cpsnsw";
 import { RspcaNswAdapter } from "./adapters/rspcansw";
 import { BarcAdapter } from "./adapters/barc";
+import { CampbelltownAdapter } from "./adapters/campbelltown";
 import { normaliseBioWithGemini } from "./lib/gemini";
 import type { CatSourceAdapter, RawCatListing } from "./types";
 
@@ -12,6 +13,7 @@ const ADAPTERS: CatSourceAdapter[] = [
   new CpsNswAdapter(),
   new RspcaNswAdapter(),
   new BarcAdapter(),
+  new CampbelltownAdapter(),
 ];
 
 async function seedDatabase() {
@@ -261,9 +263,16 @@ async function runIngest() {
     process.exit(1);
   }
 
+  const platformArg = args
+    .find((arg) => arg.startsWith("--platform="))
+    ?.split("=")[1];
+  const adaptersToRun = platformArg
+    ? ADAPTERS.filter((a) => a.platform === platformArg)
+    : ADAPTERS;
+
   let totalUpserted = 0;
 
-  for (const adapter of ADAPTERS) {
+  for (const adapter of adaptersToRun) {
     console.log(`\n[ingest] Starting ${adapter.displayName}...`);
 
     const { data: logRow } = await supabase

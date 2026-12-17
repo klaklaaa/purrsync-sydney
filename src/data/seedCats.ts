@@ -660,9 +660,11 @@ export function mapSupabaseCatToUiCat(row: Cat): UiCat {
         ? "RSPCA NSW"
         : row.source_platform === "barc"
           ? "Blacktown Animal Rehoming Centre"
-          : row.source_platform === "gumtree"
-            ? "Community Rehome"
-            : "PetRescue NSW";
+          : row.source_platform === "campbelltown"
+            ? "Campbelltown Animal Care Facility"
+            : row.source_platform === "gumtree"
+              ? "Community Rehome"
+              : "PetRescue NSW";
 
   const uiEnergy: UiEnergy =
     t.ui_energy ||
