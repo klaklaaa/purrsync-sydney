@@ -36,7 +36,6 @@ export interface CatTraits {
   // Optional rich prototype metadata stored in traits_json
   shelter_display?: string;
   rehome_context?: string | null;
-  distance_km?: number;
   ui_region?: UiRegionSlug;
   fee_display?: string;
   fee_category?: UiFeeCategory;
@@ -89,7 +88,7 @@ export type UiRegionSlug =
   | "south-west"
   | "north-shore"
   | "western";
-export type UiRegionFilter = "all" | "radius15" | "radius30" | UiRegionSlug;
+export type UiRegionFilter = "all" | UiRegionSlug;
 export type UiCoatLabel = "Short Hair" | "Medium Hair" | "Long Hair";
 export type UiFeeCategory = "waived" | "under150" | "150to250" | "250plus";
 export type UiCareCategory = "none" | "fiv" | "bonded";
@@ -109,7 +108,6 @@ export interface UiCat {
   coat: UiCoatLabel;
   suburb: string;
   region: UiRegionSlug;
-  distanceKm: number;
   sourceType: "shelter" | "gumtree";
   shelter: string;
   rehomeContext: string | null;

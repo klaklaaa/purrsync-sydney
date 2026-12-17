@@ -24,8 +24,6 @@ import type {
 } from "@/types/cat";
 
 const REGION_NAMES: Record<string, string> = {
-  radius15: "Within 15 km",
-  radius30: "Within 30 km",
   "inner-west": "Inner West",
   "south-west": "South-West Sydney",
   "north-shore": "North Shore & Beaches",
@@ -215,14 +213,8 @@ export function PurrSyncDirectory({
     const list = cats.filter((cat) => {
       if (!includeGumtree && cat.sourceType === "gumtree") return false;
 
-      if (region !== "all") {
-        if (region === "radius15") {
-          if (cat.distanceKm > 15) return false;
-        } else if (region === "radius30") {
-          if (cat.distanceKm > 30) return false;
-        } else if (cat.region !== region) {
-          return false;
-        }
+      if (region !== "all" && cat.region !== region) {
+        return false;
       }
 
       if (lifeStage !== "all" && cat.lifeStage !== lifeStage) return false;
@@ -440,8 +432,6 @@ export function PurrSyncDirectory({
                   className="w-full bg-transparent text-sm font-medium text-espresso focus:outline-none cursor-pointer pr-1"
                 >
                   <option value="all">Greater Sydney · All</option>
-                  <option value="radius15">Within 15 km of CBD</option>
-                  <option value="radius30">Within 30 km of CBD</option>
                   <option value="inner-west">Inner West</option>
                   <option value="south-west">South-West Sydney</option>
                   <option value="north-shore">North Shore &amp; Beaches</option>

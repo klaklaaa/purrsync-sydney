@@ -129,7 +129,7 @@ export function CatCard({
           </div>
 
           <p className="text-xs text-slatewarm mt-1 tabular-nums">
-            {cat.suburb} · {cat.distanceKm} km away
+            {cat.suburb}
             {cat.rehomeContext ? ` · ${cat.rehomeContext}` : ""}
           </p>
 

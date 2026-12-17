@@ -147,8 +147,7 @@ export function CatDetailDrawer({
             </div>
 
             <p className="text-sm text-slatewarm mt-1 tabular-nums">
-              {cat.breed} · {cat.ageText} ({cat.lifeStage}) · {cat.suburb} (
-              {cat.distanceKm} km away)
+              {cat.breed} · {cat.ageText} ({cat.lifeStage}) · {cat.suburb}
             </p>
           </div>
 
