@@ -3,13 +3,13 @@ import { NextRequest, NextResponse } from "next/server";
 export async function GET(req: NextRequest) {
   const rawUrl = req.nextUrl.searchParams.get("url");
   if (!rawUrl) {
-    return NextResponse.redirect(new URL("/cat-fallback.svg", req.url));
+    return NextResponse.redirect(new URL("/images/default-cat-placeholder.png", req.url));
   }
 
   try {
     const parsed = new URL(rawUrl);
     if (!["http:", "https:"].includes(parsed.protocol)) {
-      return NextResponse.redirect(new URL("/cat-fallback.svg", req.url));
+      return NextResponse.redirect(new URL("/images/default-cat-placeholder.png", req.url));
     }
 
     const upstream = await fetch(parsed.toString(), {
@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
     });
 
     if (!upstream.ok) {
-      return NextResponse.redirect(new URL("/cat-fallback.svg", req.url));
+      return NextResponse.redirect(new URL("/images/default-cat-placeholder.png", req.url));
     }
 
     const contentType = upstream.headers.get("content-type") || "image/jpeg";
@@ -35,6 +35,6 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch {
-    return NextResponse.redirect(new URL("/cat-fallback.svg", req.url));
+    return NextResponse.redirect(new URL("/images/default-cat-placeholder.png", req.url));
   }
 }
